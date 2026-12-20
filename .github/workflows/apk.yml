@@ -1,0 +1,28 @@
+name: Android app
+# Runs when you press "Run workflow" on the Actions tab, or when you push a version tag such as v2.0
+on:
+  workflow_dispatch:
+  push: {tags: ["v*"]}
+permissions: {contents: read}
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - name: Make sure the Android pieces are there
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          ls "$ANDROID_HOME/ndk"
+      - run: bash android/fetch.sh
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.jks"; export KEYSTORE="$RUNNER_TEMP/key.jks"; fi
+          bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: growdouble-apk, path: dist/*.apk, if-no-files-found: error}

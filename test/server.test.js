@@ -1,0 +1,28 @@
+'use strict';
+const test = require('node:test'), assert = require('assert'), {spawn} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+const PORT = 18790, URL0 = `http://127.0.0.1:${PORT}`, DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'growdouble-')), H = {'x-growdouble': '1', 'content-type': 'application/json'};
+const call = async (p, method = 'GET', body, headers = H) => { const r = await fetch(URL0 + p, {method, headers, body: body && JSON.stringify(body)}); return {status: r.status, body: await r.json().catch(() => null)}; };
+const garden = {areas: [{id: 'a', kind: 'room', w: 120, d: 120, h: 96, systems: [{id: 's', type: 'pots', cols: 2, rows: 2}]}]};
+let server;
+test.before(async () => { server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {env: {...process.env, PORT, GROWDOUBLE_DATA: DATA, HOME: DATA, FFMPEG: 'false'}, stdio: 'ignore'}); for (let i = 0; i < 60; i++) { try { await fetch(URL0 + '/about.json'); return; } catch { await new Promise(r => setTimeout(r, 100)); } } });
+test.after(() => { server.kill(); fs.rmSync(DATA, {recursive: true, force: true}); });
+
+test('a garden is saved, and occupied spots are protected', async () => {
+  const g = await call('/api/garden', 'POST', garden); assert.strictEqual(g.status, 200); assert.strictEqual(g.body.areas[0].systems[0].id, 's');
+  assert.strictEqual((await call('/api/doc?path=plants/p1', 'PUT', {name: 'Basil', status: 'active', res: 's', site: 4, start: '2026-01-01', log: []})).status, 200);
+  assert.strictEqual((await call('/api/garden', 'POST', {areas: []})).status, 400);
+  assert.strictEqual((await call('/api/doc?path=settings/garden', 'PUT', {})).status, 400);
+});
+test('camera logins never leave the settings page', async () => {
+  const c = await call('/api/cameras', 'POST', {name: 'Cam', url: 'rtsp://192.0.2.1/live', user: 'grower', pass: 'secret-pass'}); assert.strictEqual(c.status, 200);
+  const all = JSON.stringify([(await call('/api/docs')).body, (await call('/api/setup')).body, (await call('/api/backup')).body]); assert(!/secret-pass|grower|192\.0\.2\.1/.test(all));
+  assert(!JSON.stringify((await call('/api/cameras/' + c.body.id)).body).includes('secret-pass'));
+});
+test('other sites and unmarked requests are refused', async () => {
+  assert.strictEqual((await call('/api/garden', 'POST', garden, {})).status, 403);
+  const s = await new Promise(ok => http.get({host: '127.0.0.1', port: PORT, path: '/api/docs', headers: {host: 'example.com'}}, r => { r.resume(); ok(r.statusCode); })); assert.strictEqual(s, 403);
+});
+test('a backup can be brought back', async () => {
+  const b = (await call('/api/backup')).body, r = await call('/api/restore', 'POST', b); assert.strictEqual(r.status, 200); assert.strictEqual(r.body.plants, 1); assert.strictEqual(r.body.left, 0);
+  assert.strictEqual((await call('/api/restore', 'POST', {nonsense: 1})).status, 400);
+});

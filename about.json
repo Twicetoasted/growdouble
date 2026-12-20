@@ -1,0 +1,26 @@
+{
+  "name": "GrowDouble",
+  "version": "2.1",
+  "history": [
+    {
+      "version": "2.1",
+      "date": "2026-12-20",
+      "changes": [
+        "First public version",
+        "New name: GrowDouble",
+        "Clearer steps for Wyze cameras and for newer Android versions",
+        "The installer checks that everything really works before it finishes"
+      ]
+    },
+    {
+      "version": "2.0",
+      "date": "2026-12-19",
+      "changes": [
+        "Setup walks you through everything, one step at a time",
+        "Build your own garden from tents, cabinets and whole rooms, with your own sizes",
+        "Add reservoirs, cloners, pots, rails and flood tables anywhere in it",
+        "Bring in a backup from another phone"
+      ]
+    }
+  ]
+}

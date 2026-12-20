@@ -1,0 +1,23 @@
+name: Something isn't working
+description: Tell us what happened and we'll try to help
+body:
+  - type: markdown
+    attributes:
+      value: "**Don't post camera passwords, your Wi-Fi password or your passcode.** Cover them in screenshots too."
+  - type: input
+    id: phone
+    attributes: {label: Phone and Android version, placeholder: "Galaxy S25 Ultra, Android 16"}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: GrowDouble version, description: "It is next to the garden's name.", placeholder: "2.1"}
+  - type: input
+    id: camera
+    attributes: {label: "Camera make and model, if it's about a camera", placeholder: "Wyze Cam v3"}
+  - type: textarea
+    id: what
+    attributes: {label: "What happened?", description: "What you did, what you expected, and what you saw. Screenshots help."}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: Last lines from Termux (if any), render: text}

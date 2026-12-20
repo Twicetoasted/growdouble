@@ -1,0 +1,13 @@
+# things the app records or builds. Camera logins live in growdouble-data, so it must never be committed.
+growdouble-data/
+cameras.json
+records*.json
+growdouble-records-*.json
+*.log
+node_modules/
+dist/
+android/parts/
+android/build/
+*.keystore
+*.jks
+rclone.conf

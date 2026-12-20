@@ -1,0 +1,19 @@
+# Other people's work in GrowDouble
+
+In the repo:
+
+| Part | License | Where |
+|---|---|---|
+| three.js r128 and OrbitControls | MIT | `public/vendor/three-LICENSE.txt` |
+| Archivo typeface | SIL Open Font License 1.1 | `public/vendor/archivo-LICENSE.txt` |
+
+Only in the Android app (downloaded by `android/fetch.sh`, not in the repo):
+
+| Part | License | Source |
+|---|---|---|
+| Node.js 18.20.4 for Android | MIT, with its own third-party notices | https://github.com/nodejs-mobile/nodejs-mobile |
+| ffmpeg and its libraries, including x264 and x265 | GPL, with LGPL and other parts | https://ffmpeg.org, built from https://github.com/termux/termux-packages, packaged at https://github.com/yausername/youtubedl-android (commit d725d5c9) |
+
+ffmpeg runs as its own separate program. If you hand out the APK, the GPL asks you to also offer ffmpeg's source, so keep these links with it.
+
+GrowDouble talks to rclone (MIT) if you install it yourself. It is not included.
