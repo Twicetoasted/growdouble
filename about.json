@@ -1,7 +1,15 @@
 {
   "name": "GrowDouble",
-  "version": "2.8",
+  "version": "2.9",
   "history": [
+    {
+      "version": "2.9",
+      "date": "2026-12-22",
+      "changes": [
+        "A clock in the corner of the 3D view, with a dot that shows whether the screen is connected and how fresh the hygrometer readings are",
+        "Tab buttons fit their labels on every screen size"
+      ]
+    },
     {
       "version": "2.8",
       "date": "2026-12-22",

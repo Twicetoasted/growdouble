@@ -39,9 +39,11 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 #stage.up h1{font-size:clamp(16px,1.6vw,20px);margin:0;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}#stage.up #hint{display:none}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px}
 @media(max-width:820px){#stage header{left:16px;top:12px}#bar{left:0;right:0;padding:4px 16px;bottom:8px;gap:6px;flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none}#bar button{flex:none}#bar button{padding:0 11px;font-size:14px}#hint{font-size:14px}}
-@media(max-width:480px){#hint{display:none}}@media(max-width:359px){#stage h1{font-size:22px}}
+@media(max-width:480px){#hint{display:none}}
+#clock{position:absolute;top:12px;right:12px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:1px;padding:5px 9px;border-radius:10px;background:color-mix(in srgb,var(--bg) 78%,transparent);font-variant-numeric:tabular-nums;cursor:pointer;line-height:1.2}#clock b{font-size:16px}#clock span{font-size:12px;display:flex;align-items:center;gap:5px;white-space:nowrap}#clock i{width:8px;height:8px;border-radius:50%;display:inline-block}#stage header{max-width:calc(100% - 175px)!important}#stage h1{white-space:normal!important}@media(max-width:359px){#stage h1{font-size:22px}}
 </style>
 <main id="stage">
+  <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
   <header><h1 id="title">GrowDouble {{version}}</h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
@@ -55,8 +57,8 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </main>
 <style>
 #panel{background:var(--panel);overflow-y:auto;padding:0 20px 24px;position:relative}
-#tabs{position:sticky;top:0;z-index:5;background:var(--panel);margin:0 -20px;padding:12px 20px 8px;display:grid;grid-template-columns:repeat(6,auto);gap:5px}@media(max-width:460px){#tabs button{font-size:13px!important;padding:0 2px!important;min-width:0}#tabs em{padding:1px 5px!important;font-size:12px!important}}
-#tabs button{padding:0 4px;font-size:14px}#tabs em{font-style:normal;background:var(--hot);color:light-dark(#fff,#151a0d);border-radius:9px;padding:1px 7px;font-size:13px}
+#tabs{position:sticky;top:0;z-index:5;background:var(--panel);margin:0 -20px;padding:12px 20px 8px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+#panel{container-type:inline-size}#tabs button{flex:1 1 auto;min-width:0;white-space:nowrap;padding:0 clamp(2px,1cqi,10px);font-size:14px;font-size:clamp(11.5px,3.35cqi,15px);letter-spacing:-.01em}#tabs em{font-style:normal;background:var(--hot);color:light-dark(#fff,#151a0d);border-radius:9px;padding:0 .4em;margin-left:.25em;font-size:.85em;line-height:1.5;display:inline-block}
 #banner{position:sticky;top:64px;z-index:4;background:var(--bg);margin:0 -20px;padding:10px 20px}#banner p{margin:0 0 8px}#banner .row{margin:0;align-items:end}.gb{display:flex;align-items:center;justify-content:space-between;gap:10px}#banner .gb p{margin:0}.gb button{flex:none}
 .tools{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}#state{font-size:14px;color:var(--soft);margin:0;flex:1}#state.fail,#state.full,#state.gone,#state.none,#state.slow{color:var(--hot);font-weight:600}
 .link{border:0;padding:0 4px;text-decoration:underline;text-underline-offset:3px;min-height:44px}#tall{display:none}
@@ -713,6 +715,16 @@ Object.assign(DO,{
  sensdel:async b=>{const id=b.dataset.v;if(armed!=='s'+id){armed='s'+id;fillSens();if(page.k==='guide')render(true);return}armed='';try{const r=await fetch('/api/sensors/'+id,{method:'DELETE',headers:{'x-growdouble':'1'}});if(!r.ok)throw new Error('That didn’t work.');toast('Hygrometer forgotten')}catch(err){toast(err.message)}}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){fillSens();pull24();if(page.k==='guide')render(true)}});
+
+/* ───────── the clock over the 3D view: the time, and how fresh the data on screen is ───────── */
+function tick(){const t=$('clk-t'),s=$('clk-s');if(!t)return;const now=Date.now(),L=window.GDLIVE,on=L&&L.open()&&now-L.beat<45e3;
+ t.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+ const at=Math.max(0,...Object.values(sens).map(x=>x.last?x.last.at:0)),age=now-at;
+ const c=!on||at&&age>15*6e4?'var(--hot)':at&&age>5*6e4?'#d39b00':'light-dark(#2f7d2e,#8ccf6b)';
+ const txt=!on?'Not connected':at?'Readings '+(age<6e4?'now':agoS(at)):'Live';
+ s.innerHTML=`<i style="background:${c}"></i>${txt}`;$('clock').title=on?'Connected to GrowDouble':'Not connected: what you see may be out of date'}
+setInterval(tick,1000);tick();
+$('clock').addEventListener('click',()=>show({k:'home'},'clim'));
 
 /* ───────── Setup guide ───────── */
 let guide=null,SU=null,gcam=null;

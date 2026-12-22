@@ -23,8 +23,11 @@
   }
   const put = ({p, v}) => { if (v == null) delete cache[p]; else cache[p] = v; };
   const es = new EventSource('/api/events');
-  es.onopen = load; /* also after a dropped connection */
-  es.onmessage = e => { const x = JSON.parse(e.data), p = x.p; if (late) late.push(x); put(x); if (loaded) subs.forEach(s => hit(s, p) && wake(s)); };
+  es.onopen = () => { live.beat = Date.now(); load(); }; /* also after a dropped connection */
+  /* the server sends a beat every 15 seconds, so the screens can tell a live connection from a stale one */
+  const live = window.GDLIVE = {beat: 0, open: () => es.readyState === 1};
+  es.addEventListener('beat', () => { live.beat = Date.now(); });
+  es.onmessage = e => { live.beat = Date.now(); const x = JSON.parse(e.data), p = x.p; if (late) late.push(x); put(x); if (loaded) subs.forEach(s => hit(s, p) && wake(s)); };
   const on = (path, doc, cb) => { const s = {path, doc, cb}; subs.add(s); if (loaded) wake(s); return () => subs.delete(s); };
   const db = {
     doc: path => ({set: v => call('PUT', path, v), delete: () => call('DELETE', path), onSnapshot: cb => on(path, true, cb)}),

@@ -411,7 +411,7 @@ async function api(req, res, u, me) {
   if (p === '/api/docs' && !write) return send(res, docs);
   if (p === '/api/events' && !write) {
     res.writeHead(200, {'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no'}); res.write('retry: 3000\n\n');
-    streams.add(res); const t = setInterval(() => res.write(': here\n\n'), 25000); req.on('close', () => { clearInterval(t); streams.delete(res); }); return;
+    streams.add(res); const t = setInterval(() => res.write('event: beat\ndata: ' + Date.now() + '\n\n'), 15000); req.on('close', () => { clearInterval(t); streams.delete(res); }); return;
   }
   if (p === '/api/doc' && write) {
     const k = u.searchParams.get('path') || ''; if (!DOC.test(k) || k === 'settings/garden') throw new Bad('That record can’t be changed here.');
