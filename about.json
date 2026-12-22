@@ -1,7 +1,15 @@
 {
   "name": "GrowDouble",
-  "version": "2.10",
+  "version": "2.11",
   "history": [
+    {
+      "version": "2.11",
+      "date": "2026-12-22",
+      "changes": [
+        "Climate charts: lights off in purple, 'Lights on' and 'Lights off' marked above the temperature chart, and a color key",
+        "The range to aim for has dashed edges, and the page says which camera's light times set day and night, with a link to change them"
+      ]
+    },
     {
       "version": "2.10",
       "date": "2026-12-22",
