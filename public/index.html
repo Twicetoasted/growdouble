@@ -18,6 +18,9 @@ button[aria-pressed=true],button.go{background:var(--on);color:var(--onink)}butt
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 @media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,56%)}body.tall{grid-template-rows:minmax(0,24%) minmax(0,76%)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* anything you can tap that is text, not a button, is purple, so it reads as a link */
+:root{--c-link:light-dark(#6a3d9a,#c7a6f5)}.link,a:not(.btn),summary{color:var(--c-link)}button.line b{color:var(--c-link)}button.line b::after{content:" ›";font-weight:700}summary::before{content:"▸";margin-right:8px;font-size:.9em}details[open]>summary::before{content:"▾"}
 </style>
 </head>
 <body>

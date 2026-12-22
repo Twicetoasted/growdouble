@@ -1,7 +1,14 @@
 {
   "name": "GrowDouble",
-  "version": "2.11",
+  "version": "2.12",
   "history": [
+    {
+      "version": "2.12",
+      "date": "2026-12-22",
+      "changes": [
+        "Text you can tap is purple: links, sections that open, and items that lead to another page, which also end in ›"
+      ]
+    },
     {
       "version": "2.11",
       "date": "2026-12-22",
