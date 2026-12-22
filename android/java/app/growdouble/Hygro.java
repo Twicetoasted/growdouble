@@ -12,6 +12,7 @@ import android.bluetooth.le.ScanSettings;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,14 +35,18 @@ import java.util.concurrent.Executors;
 final class Hygro {
   /** Where readings go: this app's own server, and the Termux version's usual number. */
   static final int[] PORTS = {ServerService.PORT, 8790};
-  private static final long EVERY = 60000, RESTART = 15 * 60000;
+  /* a reading per device about once a minute; a check every 30 seconds; listening starts over after 3 quiet minutes,
+     and every 15 minutes anyway, because some phones stop a long scan without saying so */
+  private static final long EVERY = 60000, TICK = 30000, QUIET = 3 * 60000, RESTART = 15 * 60000;
   private static Hygro one;
   private final Context app;
   private final Handler loop = new Handler(Looper.getMainLooper());
   private final ExecutorService post = Executors.newSingleThreadExecutor();
   private final Map<String, Long> sent = new HashMap<>();
   private BluetoothLeScanner scanner;
-  private long since;
+  private long since, heard;
+  private int restarts, error;
+  private boolean fast;
 
   private Hygro(Context c) { app = c.getApplicationContext(); }
 
@@ -70,14 +75,30 @@ final class Hygro {
   }
 
   private void tick() {
+    long now = System.currentTimeMillis();
     try {
       if (scanner == null) start();
-      else if (System.currentTimeMillis() - since > RESTART) restart(); /* some phones quietly stop long scans */
+      else if (charging() != fast) restart(); /* plugged in or out: listen faster or slower */
+      else if (now - Math.max(heard, since) > QUIET) { restarts++; restart(); }
+      else if (now - since > RESTART) restart();
     } catch (RuntimeException e) { Log.w("GrowDouble", "Bluetooth listening failed", e); scanner = null; }
-    loop.postDelayed(new Runnable() { @Override public void run() { tick(); } }, EVERY);
+    report();
+    loop.postDelayed(new Runnable() { @Override public void run() { tick(); } }, TICK);
   }
 
   private void restart() { stop(); try { start(); } catch (RuntimeException e) { Log.w("GrowDouble", "Bluetooth listening failed", e); } }
+
+  private boolean charging() {
+    BatteryManager b = (BatteryManager) app.getSystemService(Context.BATTERY_SERVICE);
+    return b != null && b.isCharging();
+  }
+
+  /** Tells the screens whether it is listening and when it last heard anything, so a gap can be explained. */
+  private void report() {
+    final String body = "{\"state\":\"" + state(app) + "\",\"scanning\":" + (scanner != null) + ",\"fast\":" + fast + ",\"since\":" + since
+      + ",\"heard\":" + heard + ",\"restarts\":" + restarts + ",\"error\":" + error + "}";
+    post.execute(new Runnable() { @Override public void run() { for (int p : PORTS) send(p, "/api/listen", body); } });
+  }
 
   private void start() {
     if (!"ok".equals(state(app))) return;
@@ -85,20 +106,21 @@ final class Hygro {
     if (s == null) return;
     List<ScanFilter> f = new ArrayList<>();
     for (int id : Thb1s.COMPANIES) f.add(new ScanFilter.Builder().setManufacturerData(id, new byte[0]).build());
-    s.startScan(f, new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build(), heard);
-    scanner = s; since = System.currentTimeMillis();
+    fast = charging(); /* on the charger it can afford to listen almost all the time */
+    s.startScan(f, new ScanSettings.Builder().setScanMode(fast ? ScanSettings.SCAN_MODE_LOW_LATENCY : ScanSettings.SCAN_MODE_BALANCED).build(), listener);
+    scanner = s; since = System.currentTimeMillis(); error = 0;
   }
 
   private void stop() {
     if (scanner == null) return;
-    try { scanner.stopScan(heard); } catch (RuntimeException e) { /* Bluetooth was turned off */ }
+    try { scanner.stopScan(listener); } catch (RuntimeException e) { /* Bluetooth was turned off */ }
     scanner = null;
   }
 
-  private final ScanCallback heard = new ScanCallback() {
+  private final ScanCallback listener = new ScanCallback() {
     @Override public void onScanResult(int type, ScanResult r) { take(r); }
     @Override public void onBatchScanResults(List<ScanResult> l) { for (ScanResult r : l) take(r); }
-    @Override public void onScanFailed(int code) { Log.w("GrowDouble", "Bluetooth scan failed: " + code); scanner = null; }
+    @Override public void onScanFailed(int code) { Log.w("GrowDouble", "Bluetooth scan failed: " + code); scanner = null; error = code; }
   };
 
   private void take(ScanResult r) {
@@ -107,17 +129,17 @@ final class Hygro {
     for (int id : Thb1s.COMPANIES) best = Thb1s.newest(best, Thb1s.parse(rec.getManufacturerSpecificData(id)));
     if (best == null) return;
     String addr = r.getDevice().getAddress();
-    long now = System.currentTimeMillis(); Long last = sent.get(addr);
+    long now = System.currentTimeMillis(); Long last = sent.get(addr); heard = now;
     if (last != null && now - last < EVERY - 5000) return;
     sent.put(addr, now);
     final String body = best.json(addr, r.getRssi(), rec.getDeviceName());
-    post.execute(new Runnable() { @Override public void run() { for (int p : PORTS) send(p, body); } });
+    post.execute(new Runnable() { @Override public void run() { for (int p : PORTS) send(p, "/api/sensor", body); } });
   }
 
-  private static void send(int port, String body) {
+  private static void send(int port, String path, String body) {
     HttpURLConnection c = null;
     try {
-      c = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/api/sensor").openConnection();
+      c = (HttpURLConnection) new URL("http://127.0.0.1:" + port + path).openConnection();
       c.setConnectTimeout(1500); c.setReadTimeout(4000); c.setDoOutput(true); c.setRequestMethod("POST");
       c.setRequestProperty("content-type", "application/json"); c.setRequestProperty("x-growdouble", "1");
       byte[] b = body.getBytes(StandardCharsets.UTF_8);

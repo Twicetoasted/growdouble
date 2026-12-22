@@ -248,6 +248,7 @@ async function connect(){
  const plain=s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
  db.collection('cam').onSnapshot(s=>{seen=plain(s);render()});
  db.collection('cams').onSnapshot(s=>{cams=plain(s);render()});
+ db.collection('listen').onSnapshot(s=>{listen=plain(s).app||null;const a=document.activeElement;if(!(a&&a.closest&&a.closest('#sens,#work .sysb')))fillSens()});
  db.collection('sensor').onSnapshot(s=>{sens=plain(s);const a=document.activeElement;if(!(a&&a.closest&&a.closest('#sens,#work .sysb'))){fillSens();pull24();if(page.k==='climate'||page.k==='home'||tab==='care'||page.k==='guide'&&guide&&guide.step===9)render()}});
  db.collection('suggest').onSnapshot(s=>{suggest=merge('suggest',s,x=>copy(x)||{});render()});
  const lay=()=>JSON.stringify(UNITS.map(u=>LAY.map(k=>u[k])));
@@ -572,7 +573,7 @@ Object.assign(DO,{
  areadel:()=>{if(armed!=='area'){armed='area';return render(true)}const id=page.id,n=garden.areas.find(a=>a.id===id).name;armed='';page=guide&&guide.on?{k:'guide'}:{k:'home'};sel=null;commit(g=>g.areas=g.areas.filter(a=>a.id!==id),`${n} removed`)}
 });
 /* ───────── Hygrometers and climate. Readings arrive from the Android app over Bluetooth, about once a minute ───────── */
-let sens={},day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
+let sens={},listen=null,day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
 let leafOn=(()=>{try{return localStorage.getItem('gd-leaf')==='1'}catch(e){return false}})();
 let tempU=(()=>{try{return localStorage.getItem('gd-temp')}catch(e){return null}})()||(/^en-(US|LR)|^my/.test(navigator.language||'')?'F':'C');
 const toU=c=>tempU==='F'?c*9/5+32:c,deg=c=>Math.round(toU(c))+'°'+tempU,deg1=c=>Math.round(toU(c)*10)/10+'°'+tempU,diff=c=>(tempU==='F'?Math.round(c*1.8):Math.round(c*10)/10)+' °'+tempU;
@@ -601,11 +602,11 @@ setInterval(()=>{if(!document.hidden)pull24()},6e4);
 const stateOf=(v,T)=>v>T.vpd[1]+.05?'high':v<T.vpd[0]-.05?'low':'';
 const airLine=r=>{const a=airFor(r);if(!a)return'';const old=Date.now()-a.at>15*6e4,I=info(a.key),s=I?stateOf(a.v,I.T):'';
  return `<button class="air${old?' old':''}${s?' off':''}" data-a="climate" data-v="${esc(a.key)}" aria-label="Climate: ${deg(a.t)}, ${a.h}% humidity, VPD ${a.v.toFixed(2)} kPa${s?', '+s:''}"><b>${deg(a.t)}</b><b>${Math.round(a.h)}%</b><span>VPD ${a.v.toFixed(2)} kPa${s?` <em>${s}</em>`:''}${old?' · '+agoS(a.at):''}</span></button>`};
-const BT={ok:'Listening for hygrometers over Bluetooth.',ask:'GrowDouble needs permission to find Bluetooth devices nearby.',off:'Bluetooth is off on this phone.',loc:'This Android version needs Location turned on to find Bluetooth devices.',none:'This phone has no Bluetooth.'};
+const BT={ok:'Bluetooth is on, and GrowDouble may use it.',ask:'GrowDouble needs permission to find Bluetooth devices nearby.',off:'Bluetooth is off on this phone.',loc:'This Android version needs Location turned on to find Bluetooth devices.',none:'This phone has no Bluetooth.'};
 function sensPanel(){const l=Object.values(sens).sort((a,b)=>a.name<b.name?-1:1),A=[['','Not in a grow area'],...spaces().map(s=>[s.key,s.name])],bt=APP()&&APP().bt?APP().bt():'',du=tempU==='F'?1.8:1;
  const head=bt?`<p class="note">${BT[bt]||''}</p>${bt!=='ok'&&bt!=='none'?`<div class="row"><button class="go" data-a="bt">${bt==='ask'?'Allow Bluetooth':bt==='off'?'Turn on Bluetooth':'Turn on Location'}</button></div>`:''}`
   :`<p class="note">Bluetooth hygrometers need the GrowDouble Android app on this phone. It listens for them and passes the readings to this copy too. Works with the VIVOSUN AeroLab THB1S, which shows up as ThermoBeacon. See <b>docs/hygrometers.md</b>.</p>`;
- return head+(l.length?l.map(s=>{const L=s.last,P='s-'+s.id,two=L&&L.t2!=null,f=s.fix||{};const fixIn=(k,lab,u,v)=>fld(`${P}-fix${k}`,lab,inp(`${P}-fix${k}`,'number',Math.round(v*10)/10,`data-s="${s.id}" data-k="fix.${k}" step="0.1" min="${-u}" max="${u}" inputmode="decimal"`));
+ return head+listenLine()+(l.length?l.map(s=>{const L=s.last,P='s-'+s.id,two=L&&L.t2!=null,f=s.fix||{};const fixIn=(k,lab,u,v)=>fld(`${P}-fix${k}`,lab,inp(`${P}-fix${k}`,'number',Math.round(v*10)/10,`data-s="${s.id}" data-k="fix.${k}" step="0.1" min="${-u}" max="${u}" inputmode="decimal"`));
   return `<div class="sysb"><p class="line" style="border:0"><b>${esc(s.name)}</b><span>${L?`${deg1(L.t)}, ${Math.round(L.h)}%${two?` · cable probe ${deg1(L.t2)}, ${Math.round(L.h2)}%`:''} · ${agoS(L.at)}${L.rssi!=null?` · ${sigOf(L.rssi)} signal`:''}${L.mv?` · battery ${batt(L.mv)}`:''}`:'Not heard yet'}</span></p>
   <div class="two">${fld(P+'-name','Name',inp(P+'-name','text',s.name,`data-s="${s.id}" data-k="name" maxlength="40" autocomplete="off"`))}${fld(P+'-main',two?'Its own sensor is in':'It is in',`<select id="${P}-main" data-s="${s.id}" data-k="main">${opt(A,s.main)}</select>`)}</div>
   ${two?fld(P+'-ext','Its cable probe is in',`<select id="${P}-ext" data-s="${s.id}" data-k="ext">${opt(A,s.ext)}</select>`):''}
@@ -613,6 +614,14 @@ function sensPanel(){const l=Object.values(sens).sort((a,b)=>a.name<b.name?-1:1)
   <div class="row" style="margin:0"><a class="btn" href="/api/sensors/${s.id}/csv?days=90" download>Download readings</a><button class="del" data-a="sensdel" data-v="${s.id}">${armed==='s'+s.id?'Yes, forget it and its readings':'Forget this one'}</button></div></div>`}).join('')
   :bt==='ok'?'<p class="s">None heard yet. A hygrometer in range shows up here within a minute or two.</p>':'')}
 const fillSens=()=>{const e=$('sens');if(e)e.innerHTML=sensPanel()};
+/* what the Android app last said about listening, so a gap in readings can be explained */
+const ERRS={1:'Bluetooth was already busy listening',2:'Android refused to start listening',3:'Bluetooth had an internal error',4:'this phone can’t listen this way',5:'Android limited how often it can listen',6:'Android limited how often it can listen'};
+function listenLine(){const L=listen,a=APP(),bo=a&&a.batteryOk?a.batteryOk():true,fix=bo?'':`<div class="row"><button data-a="battery">Let GrowDouble run without battery limits</button></div>`;
+ if(!L)return a?`<p class="note">The app hasn’t reported yet. It does every 30 seconds while running.</p>${fix}`:'';
+ const old=Date.now()-L.at,ago=agoS,since=L.heard?agoS(L.heard):'not yet';
+ if(old>2*6e4)return `<p class="note"><b class="due">The app stopped reporting ${ago(L.at)}.</b> Android has probably paused it. Set GrowDouble’s battery use to Unrestricted, and keep it out of Samsung’s sleeping apps.</p>${fix}`;
+ if(!L.scanning)return `<p class="note"><b class="due">The app isn’t listening right now</b>${L.error?`: ${ERRS[L.error]||'error '+L.error}`:L.state!=='ok'?`: ${(BT[L.state]||'').toLowerCase()}`:''}. It tries again every 30 seconds.</p>${fix}`;
+ return `<p class="note">Listening ${L.fast?'often, because the phone is charging':'every few seconds. It listens more often while charging'}. Last heard a hygrometer ${since}.${L.restarts?` Restarted listening ${L.restarts===1?'once':L.restarts+' times'} after quiet spells.`:''}</p>${fix}`}
 
 /* ── charts. Every chart on a page covers the same dates, so one drag reads them all at the same moment. ── */
 function chart(id,title,series,o){const P=series.flatMap(s=>s.pts);if(P.length<2)return'';const W=340,H=o.H||124,L=46,R=10,T=10,B=22,t0=o.t0,t1=o.t1,vs=P.map(p=>p[1]);
@@ -746,7 +755,7 @@ function guidePage(){const n=guide?guide.step:0,N=STEPS.length;
 Object.assign(DO,{
  step:b=>openGuide(+b.dataset.v),skipall:()=>{setGuide({on:false,step:0});show({k:'home'},'plants')},area:b=>editArea(b.dataset.v),'add-area':b=>newArea(b.dataset.v),
  example:()=>{const g=GD.example();commit(q=>{for(const k in q)delete q[k];Object.assign(q,g)});setGuide({on:false,step:0});show({k:'home'},'plants');toast('This is an example. Change or remove its areas in Setup.')},
- camfix:b=>{location.href='/cameras#'+b.dataset.v+'/settings'},bring:()=>$('file').click(),battery:()=>{APP()&&APP().battery();setTimeout(()=>render(true),4000)},
+ camfix:b=>{location.href='/cameras#'+b.dataset.v+'/settings'},bring:()=>$('file').click(),battery:()=>{APP()&&APP().battery();setTimeout(()=>{render(true);fillSens()},4000)},
  'drive-look':async()=>{try{SU.drive={...SU.drive,...await api('/api/drive/look',{})};toast(SU.drive.remotes.length?'Found it.':'No Google Drive connection yet.')}catch(e){toast(e.message)}render(true)}
 });
 $('panel').addEventListener('submit',async e=>{const f=e.target,v=i=>$(i)?$(i).value.trim():'';try{

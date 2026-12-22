@@ -1,7 +1,16 @@
 {
   "name": "GrowDouble",
-  "version": "2.6",
+  "version": "2.7",
   "history": [
+    {
+      "version": "2.7",
+      "date": "2026-12-22",
+      "changes": [
+        "The Android app starts listening again after 3 quiet minutes, instead of waiting up to 15",
+        "It listens much more often while the phone is charging",
+        "Setup, Hygrometers shows whether the app is listening and when it last heard a hygrometer, with a button to lift battery limits"
+      ]
+    },
     {
       "version": "2.6",
       "date": "2026-12-21",

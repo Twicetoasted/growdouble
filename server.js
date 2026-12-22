@@ -422,6 +422,12 @@ async function api(req, res, u, me) {
   }
   if (p === '/api/garden' && req.method === 'POST') return send(res, setGarden(await body(req)));
   if (p === '/api/sensor' && req.method === 'POST') return send(res, hear(await body(req, 4e3)));
+  /* the Android app says every 30 seconds whether it is listening for hygrometers. Kept in memory only. */
+  if (p === '/api/listen' && req.method === 'POST') {
+    const b = await body(req, 2e3), n = (v, hi) => { v = Math.round(+v); return Number.isFinite(v) && v >= 0 && v <= hi ? v : 0; };
+    const d = {at: Date.now(), state: ['ok', 'ask', 'off', 'loc', 'none'].includes(b.state) ? b.state : 'none', scanning: b.scanning === true, fast: b.fast === true, since: n(b.since, 4e12), heard: n(b.heard, 4e12), restarts: n(b.restarts, 1e6), error: n(b.error, 100)};
+    docs['listen/app'] = d; tell('listen/app', d); return send(res, {ok: 1});
+  }
   if ((m = /^\/api\/sensors\/([0-9A-F]{12})(?:\/(history|csv))?$/.exec(p))) {
     const id = m[1]; if (!conf.sensors[id]) throw new Bad('No hygrometer with that address.', 404);
     if (m[2] === 'history' && !write) return send(res, climate(id, Math.max(1, Math.min(90, +u.searchParams.get('days') || 1))));

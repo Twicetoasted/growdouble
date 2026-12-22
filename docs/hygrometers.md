@@ -52,6 +52,7 @@ GrowDouble aims for the stage most of the plants in a space are at, using common
 ## Good to know
 
 - The hygrometer is only listened to, never connected to, so the VIVOSUN app keeps working. If readings stop while the VIVOSUN app is open and connected to it, close the VIVOSUN app.
+- **Gaps.** Readings should arrive about once a minute. The app listens much more often while the phone is charging, and starts listening again after 3 minutes without hearing anything. Setup, Hygrometers says whether it is listening and when it last heard one. Readings missed in a gap can't be filled in later, so the charts show a break. If gaps keep happening, set GrowDouble's battery use to Unrestricted, keep it out of Samsung's sleeping apps, and check the signal. Foil tent liners and metal cabinets block a lot of it.
 - A reading is kept about once a minute, in `sensors` inside GrowDouble's data folder, one file a day.
 - VPD (vapour pressure deficit) is worked out from the air temperature and humidity, the same way the VIVOSUN app does it. It doesn't allow for leaf temperature.
 - To show °C instead of °F, or the other way round, use the button under the charts.
