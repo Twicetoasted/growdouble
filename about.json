@@ -6,7 +6,9 @@
       "version": "2.2",
       "date": "2026-12-21",
       "changes": [
-        "Heaters for any grow area, inside or outside with a hose through a port"
+        "Heaters for any grow area, inside or outside with a hose through a port",
+        "Keeps sending photos to the same Google Drive folder after moving from an earlier version",
+        "A garden file brought in from elsewhere is tidied when the app starts"
       ]
     },
     {

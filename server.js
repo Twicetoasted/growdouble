@@ -81,7 +81,7 @@ async function pushAll() {
       while (conf.drive.on && cams.includes(c)) {
         const todo = waiting(c); if (!todo.length) break;
         up.busy = c.id; publish(c);
-        const r = await drive.send(conf.drive.remote, c.name, camDir(c), todo, () => stampOf(new Date()));
+        const r = await drive.send(conf.drive.remote, c.name, camDir(c), todo, () => stampOf(new Date()), conf.drive.folder || drive.FOLDER);
         up.busy = ''; if (!r.ok) { up.fail[c.id] = r.note; log(`${c.name}: Google Drive. ${r.note}${r.log ? '\n' + r.log : ''}`); publish(c); break; }
         delete up.fail[c.id]; if (r.n) log(`${c.name}: ${r.n} photo${r.n === 1 ? '' : 's'} confirmed on Google Drive`); publish(c); if (!r.n) break;
       }
@@ -381,14 +381,14 @@ async function api(req, res, u, me) {
   if (p === '/api/setup' && !write) {
     let nets = {}; try { nets = os.networkInterfaces(); } catch { /* some phones don't allow it */ }
     const ips = Object.values(nets).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
-    return send(res, {cams: cams.map(brief), interval: conf.interval, keepDays: conf.keepDays, lan: conf.lan, hasPass: !!conf.pass, drive: {...drive.found, on: conf.drive.on, remote: conf.drive.remote, folder: drive.FOLDER}, onPhone: local(req.socket.remoteAddress), links: ips.map(i => `http://${i}:${PORT}`), next, version: VERSION, host: HOST, sites: SITES, places: PLACES, words: WORDS});
+    return send(res, {cams: cams.map(brief), interval: conf.interval, keepDays: conf.keepDays, lan: conf.lan, hasPass: !!conf.pass, drive: {...drive.found, on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER}, onPhone: local(req.socket.remoteAddress), links: ips.map(i => `http://${i}:${PORT}`), next, version: VERSION, host: HOST, sites: SITES, places: PLACES, words: WORDS});
   }
   if (p === '/api/settings' && req.method === 'POST') {
     const b = await body(req);
     if ('interval' in b) conf.interval = Math.max(5, Math.min(1440, Math.round(+b.interval) || 60));
     if ('keepDays' in b) conf.keepDays = Math.max(7, Math.min(3650, Math.round(+b.keepDays) || 60));
     if (b.drive) {
-      if (b.drive.on) { await drive.look(); if (!drive.found.remotes.includes(b.drive.remote)) throw new Bad('That Google Drive connection isn’t set up in rclone yet.'); conf.drive = {on: true, remote: b.drive.remote}; up.fail = {}; }
+      if (b.drive.on) { await drive.look(); if (!drive.found.remotes.includes(b.drive.remote)) throw new Bad('That Google Drive connection isn’t set up in rclone yet.'); conf.drive = {...conf.drive, on: true, remote: b.drive.remote}; up.fail = {}; }
       else conf.drive = {...conf.drive, on: false};
       saveConf(); cams.forEach(publish); pushAll();
     }
@@ -400,7 +400,7 @@ async function api(req, res, u, me) {
     }
     saveConf(); plan(); cams.forEach(publish); return send(res, {ok: 1});
   }
-  if (p === '/api/drive/look' && req.method === 'POST') return send(res, {...await drive.look(), on: conf.drive.on, remote: conf.drive.remote, folder: drive.FOLDER});
+  if (p === '/api/drive/look' && req.method === 'POST') return send(res, {...await drive.look(), on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER});
   if (p === '/api/backup' && !write) { res.writeHead(200, {'content-type': 'application/json', 'content-disposition': `attachment; filename="growdouble-records-${dayOf(new Date())}.json"`}); return res.end(JSON.stringify({copied: dayOf(new Date()), docs}, null, 1)); }
   if (p === '/api/cameras' && req.method === 'POST') { const c = {id: uid(), name: 'Camera', url: '', user: '', pass: '', on: '00:00', off: '00:00', auto: false, zones: []}; edit(c, await body(req)); if (!c.url) throw new Bad('Enter the camera’s address.'); cams.push(c); saveCams(); publish(c); return send(res, brief(c)); }
   if ((m = /^\/api\/cameras\/([\w-]+)(?:\/(\w+))?$/.exec(p))) {
@@ -454,6 +454,8 @@ function listen(first) {
 function relisten() { for (const r of streams) r.end(); streams.clear(); server.close(() => listen(false)); server.closeAllConnections(); }
 
 for (const k of Object.keys(docs)) if (k.startsWith('cams/')) delete docs[k];
+/* a garden written by hand or by another tool is tidied once, so every screen gets the same one */
+if (docs['settings/garden'] && JSON.stringify(docs['settings/garden']) !== JSON.stringify(garden)) { docs['settings/garden'] = garden; saveDocs(); }
 refresh(); cams.forEach(publish); saveConf(); plan(); tidy(new Date()); listen(true);
 cam.version().catch(e => log(e.message));
 drive.look().then(pushAll); setTimeout(() => catchUp().catch(e => log('Color history:', e.message)), 5000);

@@ -246,7 +246,7 @@ async function connect(){
  db.collection('suggest').onSnapshot(s=>{suggest=merge('suggest',s,x=>copy(x)||{});render()});
  const lay=()=>JSON.stringify(UNITS.map(u=>LAY.map(k=>u[k])));
  db.doc('settings/layout').onSnapshot(s=>{if(!s.exists||'settings/layout'in queue||busy['settings/layout'])return;spot=s.data();const was=lay();for(const u of UNITS)for(const k of LAY)if(spot[u.id]&&Number.isFinite(spot[u.id][k]))u[k]=spot[u.id][k];if(was!==lay()){G&&G.rebuild();panel();G&&G.fly()}},()=>{});
- db.doc('settings/garden').onSnapshot(s=>{if(!s.exists||posting)return;const g=s.data();if(JSON.stringify(g)!==JSON.stringify(garden)){adopt(g);panel();render();G&&G.fly()}title()},()=>{});
+ db.doc('settings/garden').onSnapshot(s=>{if(!s.exists||posting)return;const g=GD.normalize(s.data());if(JSON.stringify(g)!==JSON.stringify(garden)){adopt(g);panel();render();G&&G.fly()}title()},()=>{});
  db.doc('settings/guide').onSnapshot(s=>{if('settings/guide'in queue||busy['settings/guide'])return;guide=s.exists?s.data():guide;render()},()=>{});
 }
 
