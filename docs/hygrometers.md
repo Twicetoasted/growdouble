@@ -25,6 +25,7 @@ The reading then shows at the top of that area on the Plants tab. Tap it for the
 - **Plants tab.** Each system shows its space's temperature, humidity and VPD, marked *high* or *low* when VPD is outside the range for its plants. Tap it for the climate page.
 - **Climate page.** The range to aim for, a summary of the last 24 hours with lights on and off apart, suggested settings, and charts for a day, week or month with the target range shaded. **Add leaf color** puts the color of the camera boxes in that space underneath, on the same dates. Drag across any chart to read them all at one moment.
 - **Camera page.** Under *Color over time*, **Add climate** shows the hygrometer of that box's space on the same dates as the color.
+- **Climate tab.** Every grow area with its readings, advice, heaters and humidifiers.
 - **Care tab.** A *Climate* section for every space with a hygrometer. Problems in spaces with plants also appear under *Needs attention*.
 - **Color warnings** mention the climate when it may be part of the cause, such as dry air with browning, or cold nights with purpling.
 
@@ -41,8 +42,10 @@ GrowDouble aims for the stage most of the plants in a space are at, using common
 | Flowering, week 6 on | 1.2–1.6 kPa | 64–75 °F | 61–70 °F | 35–50% |
 | Fruiting | 0.8–1.2 kPa | 70–81 °F | 61–70 °F | 50–70% |
 
-- **Humidifier.** Add it to its grow area in Setup (Humidifiers). GrowDouble suggests the humidity to set, worked out from your usual lights-on temperature, rounded to 5% for controllers like the CLOUDFORGE T3's. If its controls can aim for a VPD, it suggests that too. A humidifier only adds moisture, so when the air is too humid the advice is to turn it down and add air flow.
+- **Humidifier.** Add it in the Climate tab, or in step 10 of the setup guide. GrowDouble suggests the humidity to set, worked out from your usual lights-on temperature, rounded to 5% for controllers like the CLOUDFORGE T3's. If its controls can aim for a VPD, it suggests that too. A humidifier only adds moisture, so when the air is too humid the advice is to turn it down and add air flow.
 - **Heater.** Suggests the lowest temperature to hold at night.
+- **What they're set to now.** In the Climate tab, type in each one's setting: a humidity, a VPD or a temperature, and a humidifier's mist level. The advice then starts from there. It says how far to raise or lower a setting, or that a device is already set right but isn't keeping up (with what to check). **Use this** copies a suggestion into the setting.
+- **Both in VPD mode.** A humidifier in VPD mode runs while VPD is above its target, and a heater in VPD mode runs while VPD is below its target, because warm air is drier. If the heater's target is at or above the humidifier's, both can run at once, and GrowDouble suggests targets just inside each end of the range instead.
 - **Day and night** come from the light times of a camera that sees the space. Without one, the whole day is judged as lights on.
 - In a cabinet with several chambers, a heater or humidifier counts for the chamber at its port's height, or the bottom one if it stands inside.
 

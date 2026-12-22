@@ -1,7 +1,17 @@
 {
   "name": "GrowDouble",
-  "version": "2.5",
+  "version": "2.6",
   "history": [
+    {
+      "version": "2.6",
+      "date": "2026-12-21",
+      "changes": [
+        "A Climate tab between Plants and Cameras, with each area's readings, advice, heaters and humidifiers",
+        "Setup step 10: heaters and humidifiers",
+        "Type in what each heater and humidifier is set to (humidity, VPD or temperature, and mist level). The advice then says what to change, or when one isn't keeping up",
+        "Warns when a heater and a humidifier in VPD mode work against each other"
+      ]
+    },
     {
       "version": "2.5",
       "date": "2026-12-21",

@@ -43,3 +43,29 @@ test('colour warnings pick up the climate', () => {
   assert.match(C.withColor('More brown on the leaves', r, deg), /dry/); assert.match(C.withColor('More purple on the leaves', r, deg), /14°C/);
   assert.strictEqual(C.withColor('Lower leaves are yellowing', r, deg), '');
 });
+test('settings: heater and humidifier in VPD mode fighting, and a humidifier not keeping up', () => {
+  const r = C.review(day(on => on ? [27, 38] : [21, 55]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, humidifier: 'CLOUDFORGE T3', vpdMode: true, heater: 'AeroFlux W70', humSet: {mode: 'vpd', v: 0.8, level: 4}, heatSet: {mode: 'vpd', v: 1.0}});
+  const t = r.notes.map(n => n.t);
+  assert.ok(t.includes('The heater and humidifier work against each other'), t);
+  assert.match(r.notes.find(n => /against/.test(n.t)).d, /AeroFlux W70 to 0\.9 kPa and CLOUDFORGE T3 to 1\.1 kPa/);
+  assert.ok(t.includes('CLOUDFORGE T3 isn’t keeping up'), t); assert.match(r.notes.find(n => /keeping up/.test(n.t)).d, /now 4/);
+  assert.ok(!t.includes('The air is too dry')); assert.deepStrictEqual(r.rec, {hum: {mode: 'vpd', v: 1.1}, heat: {mode: 'vpd', v: 0.9}});
+});
+test('settings: heater VPD target too high pushes the air dry', () => {
+  const r = C.review(day(on => on ? [27, 45] : [21, 55]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, heater: 'the heater', heatSet: {mode: 'vpd', v: 1.4}});
+  assert.ok(r.notes.some(n => n.t === 'Lower the heater’s VPD target' && /0\.9 kPa/.test(n.d)), JSON.stringify(r.notes));
+});
+test('settings: humidity setting too low, reached', () => {
+  const r = C.review(day(on => on ? [26, 50] : [21, 60]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, humidifier: 'H', humSet: {mode: 'rh', v: 50}});
+  const n = r.notes.find(n => n.t === 'Raise the humidifier setting'); assert.ok(n, JSON.stringify(r.notes)); assert.match(n.d, /Set it to 70%/);
+});
+test('settings: humidity setting too high makes it wet', () => {
+  const r = C.review(day(on => on ? [24, 82] : [21, 85]), {stage: 'flower', lights: {on: '06:00', off: '00:00'}, now, humidifier: 'H', humSet: {mode: 'rh', v: 85}});
+  assert.ok(r.notes.some(n => n.t === 'Lower the humidifier setting'), JSON.stringify(r.notes.map(n => n.t)));
+});
+test('settings: heater set too low, and one that is not keeping up', () => {
+  const a = C.review(day(on => on ? [25, 65] : [16, 70]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, heater: 'W70', heatSet: {mode: 'temp', v: 16}});
+  assert.ok(a.notes.some(n => n.t === 'Raise the heater setting' && /19°C/.test(n.d)), JSON.stringify(a.notes));
+  const b = C.review(day(on => on ? [25, 65] : [15, 70]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, heater: 'W70', heatSet: {mode: 'temp', v: 19}});
+  assert.ok(b.notes.some(n => n.t === 'W70 isn’t keeping up'), JSON.stringify(b.notes));
+});
