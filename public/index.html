@@ -55,6 +55,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
     <button id="b-doors" aria-pressed="true">Doors open</button>
     <button id="b-dims" aria-pressed="false">Sizes</button>
     <button id="b-names" aria-pressed="false">Plant names</button>
+    <button id="b-flow" aria-pressed="true">Airflow</button>
     <button id="b-move" aria-pressed="false">Arrange</button>
   </div>
 </main>
@@ -197,6 +198,15 @@ $('setup').addEventListener('click',e=>{
 $('b-doors').onclick=()=>{const o=!UNITS.every(u=>u.open);UNITS.forEach(u=>u.open=o);panel();G&&G.dirty()};
 $('b-dims').onclick=()=>{dims=!dims;panel();G&&G.dirty()};
 $('b-names').onclick=()=>{names3d=!names3d;panel();G&&G.dirty()};
+/* airflow in the 3D view: always, only while a device is probably running (from its settings and the hygrometer), or off */
+let flowMode=(()=>{try{return localStorage.getItem('gd-flow')}catch(e){return null}})()||'on';
+const FLOWS={on:'Airflow',live:'Airflow: when running',off:'Airflow: off'},flowOn=()=>flowMode!=='off';
+const flowBtn=()=>{const b=$('b-flow');if(!b)return;b.textContent=FLOWS[flowMode];b.setAttribute('aria-pressed',flowMode!=='off')};flowBtn();
+$('b-flow').onclick=()=>{flowMode=flowMode==='on'?'live':flowMode==='live'?'off':'on';try{localStorage.setItem('gd-flow',flowMode)}catch(e){}flowBtn();toast(flowMode==='on'?'Airflow shown all the time':flowMode==='live'?'Airflow shown only while a device is probably running':'Airflow hidden');G&&G.dirty()};
+/* whether a heater or humidifier is probably running now: from what it's set to and the latest reading where it blows */
+function flowWant(f){const s=f.q.set||{};if(s.mode==='off')return false;if(flowMode!=='live')return true;
+ const a=f.a,key=a.kind==='cabinet'&&a.chambers.length>1?a.id+'/'+a.chambers[GA.roomOf(a,f.q)].id:a.id,r=(typeof sens!=='undefined')&&(GA.airAt(sens,key)||GA.airAt(sens,a.id));if(!r||!s.mode||s.v==null)return true;
+ if(f.kind==='mist')return s.mode==='rh'?r.h<s.v:r.v>s.v;return s.mode==='temp'?r.t<s.v:r.v<s.v}
 const HINT=$('hint').textContent;
 $('b-move').onclick=()=>{moving=!moving;view=moving?'top':'angle';solid();panel();G&&G.fly();$('hint').textContent=moving?'Drag an area across the floor. It snaps to the inch. Press Arrange again when you are done.':HINT};
 for(const v of['angle','front','top'])$('v-'+v).onclick=()=>{view=v;solid();panel();G&&G.fly()};
@@ -1112,12 +1122,36 @@ u.glow=[M.mylar,M.mylarS];u.leds=[M.board,M.strip];
   H.add(cyl(1.9,.5,M.joint,'y',0,h+.25,0),cyl(.95,out?1.6:2.6,M.heat,'y',0,h+(out?1.3:1.8),0,.8));
   if(!out)H.add(cyl(.85,1.6,M.heat,'z',0,h+3.3,.7));
   return{sp:new T.Vector3(0,h+2.1,0),R:.8,up:true}}
+ /* ── airflow: mist from humidifiers, warm air from heaters, as moving particles ── */
+ const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);return t})();
+ const flowMat=size=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{map:{value:dot},size:{value:size},scale:{value:600}},
+  vertexShader:'attribute float alpha;attribute vec3 tint;uniform float size;uniform float scale;varying float vA;varying vec3 vC;void main(){vA=alpha;vC=tint;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=max(1.0,size*scale/-mv.z);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'uniform sampler2D map;varying float vA;varying vec3 vC;void main(){vec4 t=texture2D(map,gl_PointCoord);if(t.a*vA<.01)discard;gl_FragColor=vec4(vC,t.a*vA);}'});
+ const FMAT={mist:flowMat(4.2),heat:flowMat(2.8)};
+ const frnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(12345);
+ /* o: outside {cv, len, R, W0 (where the port meets the wall), n (out of the wall), side}, or inside {sp, dir}; a: the area */
+ function addFlow(u,g,kind,q,o){const mist=kind==='mist',N=mist?90:64,geo=new T.BufferGeometry(),P=new Float32Array(N*3),A=new Float32Array(N),C=new Float32Array(N*3);
+  geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('alpha',new T.BufferAttribute(A,1));geo.setAttribute('tint',new T.BufferAttribute(C,3));
+  const pts=new T.Points(geo,FMAT[kind]);pts.frustumCulled=false;pts.raycast=()=>{};pts.renderOrder=5;g.add(pts);
+  const a=o.a,deep=o.cv?Math.min(30,(Math.abs(o.n.x)?a.w:a.d)*.45):mist?16:22,hoseLen=o.cv?o.len:0,v=mist?11:16,T0=(hoseLen+deep)/v,h=hoseLen/(hoseLen+deep);
+  const ph=[...Array(N)].map(()=>frnd()),rr=[...Array(N)].map(()=>new T.Vector3(frnd()*2-1,frnd()*2-1,frnd()*2-1).normalize()),sx=[...Array(N)].map(()=>frnd()*2-1),sy=[...Array(N)].map(()=>frnd()*2-1);
+  const up=new T.Vector3(0,1,0),inn=o.cv?o.n.clone().negate():o.dir.clone().normalize(),side=o.cv?o.side.clone():new T.Vector3().crossVectors(inn,up).normalize(),lift=o.cv||kind==='heat'?up:new T.Vector3().crossVectors(side,inn).normalize();
+  if(!o.cv&&!side.lengthSq())side.set(1,0,0);
+  const tmp=new T.Vector3(),tan=new T.Vector3(),base=o.cv?o.W0:o.sp;
+  const col=(i,k)=>{if(mist){C[i*3]=.3;C[i*3+1]=.62+.15*k;C[i*3+2]=1}else{C[i*3]=1;C[i*3+1]=.85-.55*k;C[i*3+2]=.3-.25*k}};
+  const f={q,kind,a,u,pts,on:1,shown:1,update(t){const L=Math.max(0,Math.min(1,f.shown));for(let i=0;i<N;i++){const p=((t/T0)+ph[i])%1;
+   if(p<h){const s=p/h;o.cv.getPointAt(s,tmp);o.cv.getTangentAt(s,tan);const r=rr[i].clone().addScaledVector(tan,-rr[i].dot(tan)).normalize();tmp.addScaledVector(r,o.R*1.2);A[i]=(mist?.75:.9)*L;col(i,0)}
+   else{const k=h<1?(p-h)/(1-h):p,sp=(mist?.45:.3)*deep*k+(mist?1.2:.6);tmp.copy(base).addScaledVector(inn,deep*k).addScaledVector(side,sx[i]*sp).addScaledVector(lift,sy[i]*sp*.6);
+    if(mist)tmp.y+=o.cv?-k*k*4:k*6-k*k*8;else tmp.y+=k*k*9;A[i]=(mist?.85:.95)*Math.pow(1-k,.7)*(k<.08?k/.08:1)*L;col(i,k)}
+   P[i*3]=tmp.x;P[i*3+1]=tmp.y;P[i*3+2]=tmp.z}
+   geo.attributes.position.needsUpdate=geo.attributes.alpha.needsUpdate=geo.attributes.tint.needsUpdate=true;pts.visible=L>0}};
+  f.update(0);(u.flows=u.flows||[]).push(f)}
  function heat(u,g,M){const a=u.area;for(const[q,kind]of devs(a)){const[nx,nz,tx,tz]=WALL[q.wall],L=tx?a.w:a.d,s=Math.max(-(L/2-q.w/2-1),Math.min(L/2-q.w/2-1,(q.at/100-.5)*L)),wx=nx*a.w/2+tx*s,wz=nz*a.d/2+tz*s,k=q.inside?-1:1,off=q.gap+q.d/2,H=new T.Group();
   H.position.set(wx+nx*off*k,0,wz+nz*off*k);H.rotation.y=Math.atan2(-nx,-nz);
   /* a heater faces the wall from outside, and the room from inside */
   if(q.inside)H.rotation.y+=Math.PI;
   const o=kind==='heat'?heaterBody(H,q,M):mistBody(H,q,M,!q.inside),R=o.R;g.add(H);
-  if(q.inside)continue;
+  if(q.inside){H.updateMatrixWorld(true);addFlow(u,g,kind,q,{a,sp:o.sp.clone().applyMatrix4(H.matrix),dir:kind==='heat'?new T.Vector3(0,0,1).applyQuaternion(H.quaternion):new T.Vector3(0,1,0)});continue}
   /* the hose, from the outlet to the port, with a gentle droop */
   H.updateMatrixWorld(true);const sp=o.sp.clone().applyMatrix4(H.matrix),sl=u.kind==='tent'?Math.min(4,q.gap*.5+1):.9,ep=new T.Vector3(wx+nx*sl,q.y,wz+nz*sl),n=new T.Vector3(nx,0,nz),fl=Math.max(sl+1,q.gap*.55),up=ep.y>sp.y+3;
   /* out of the outlet, along the floor or up, then level into the port */
@@ -1127,6 +1161,7 @@ u.glow=[M.mylar,M.mylarS];u.leds=[M.board,M.strip];
   pts.push(new T.Vector3(wx+nx*(sl+Math.min(2.2,q.gap*.3)),ep.y,wz+nz*(sl+Math.min(2.2,q.gap*.3))),ep);
   const cv=new T.CatmullRomCurve3(pts),len=cv.getLength(),tb=new T.TubeGeometry(cv,48,R,14,false),uv=tb.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*len/.45);
   const ho=new T.Mesh(tb,kind==='heat'?M.hose:M.mhose);ho.castShadow=ho.receiveShadow=true;g.add(ho);
+  addFlow(u,g,kind,q,{a,cv,len,R,W0:new T.Vector3(wx,q.y,wz),n,side:new T.Vector3(tx,0,tz)});
   /* the port: a fabric sleeve on a tent, a ring on anything else */
   const pq=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),n),put=(o,at)=>{o.position.set(wx+nx*at,q.y,wz+nz*at);o.quaternion.copy(pq);g.add(o)};
   put(cyl(R+.75,.5,M.trim,'y',0,0,0,R+.65),.25);if(u.kind==='tent')put(cyl(R+.1,sl,M.fabric,'y',0,0,0,R+.35),sl/2)}}
@@ -1237,7 +1272,7 @@ const z=d/2-3,g2=[];
  const junk=u=>{if(!u.g)return;S.remove(u.g);u.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry&&!shared.has(o.geometry)&&o.geometry.dispose();o.shadow&&o.shadow.map&&o.shadow.map.dispose()});u.g=null};
  const shared=new Set([leafG,fanG,fanS,heartG,stemG,budG,pickG]);
  const make=u=>{junk(u);
-  const g=u.g=new T.Group();u.lamps=[];u.under=[];u.seat={};u.rule2=null;const M=mats();({tent,cabinet,room})[u.kind](u,g,M);heat(u,g,M);rules(u,g);g.traverse(o=>o.userData.u=u);S.add(g);u.pose(u.t);sync(u);flora(u)};
+  const g=u.g=new T.Group();u.flows=[];u.lamps=[];u.under=[];u.seat={};u.rule2=null;const M=mats();({tent,cabinet,room})[u.kind](u,g,M);heat(u,g,M);rules(u,g);g.traverse(o=>o.userData.u=u);S.add(g);u.pose(u.t);sync(u);flora(u)};
  function sync(u){
   u.g.visible=!sel||sel===u||moving;u.rule.visible=dims&&sel===u&&!moving;u.g.position.set(u.x,0,u.z);u.g.rotation.y=-u.r*P/2;
   u.lamps.forEach(l=>l.visible=u.light);u.glow.forEach(m=>m.emissiveIntensity=u.light?.035:0);u.leds.forEach(m=>m.emissiveIntensity=u.light?1.7:0);
@@ -1310,11 +1345,13 @@ const z=d/2-3,g2=[];
  }
  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();fly(true)};
  const ro=new ResizeObserver(fit);
- let last=0;
+ let last=0,flowLast=0;
  function tick(now){
   requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
   if(fl){fl.k=Math.min(1,fl.k+dt/.8);const e=fl.k<.5?4*fl.k**3:1-((-2*fl.k+2)**3)/2;C.position.lerpVectors(fl.a,fl.p,e);O.target.lerpVectors(fl.b,fl.t,e);if(fl.k>=1){fl=null;if(!flatNear())O.maxPolarAngle=1.53}need=true}
   for(const u of UNITS){const g=u.open?1:0;if(u.t!==g){u.t=still.matches?g:g>u.t?Math.min(1,u.t+dt/.9):Math.max(0,u.t-dt/.9);const k=u.t;u.pose(k*k*(3-2*k));need=true}}
+  if(flowOn()&&!still.matches&&now-flowLast>33){flowLast=now;let any=false;for(const u of UNITS)for(const f of u.flows||[]){const want=flowWant(f)?1:0;if(f.shown!==want)f.shown=want>f.shown?Math.min(1,f.shown+dt*1.5):Math.max(0,f.shown-dt*1.5);if(f.shown>0&&u.g&&u.g.visible){f.update(now/1000);any=true}else if(f.pts.visible){f.update(now/1000)}}if(any){FMAT.mist.uniforms.scale.value=FMAT.heat.uniforms.scale.value=R.domElement.height/(2*Math.tan(C.fov*Math.PI/360));need=true}}
+  else if(!flowOn()||still.matches){for(const u of UNITS)for(const f of u.flows||[])if(f.pts.visible){f.pts.visible=false;need=true}}
   O.update();if(!need)return;need=false;UNITS.forEach(u=>{u.g.visible=!sel||sel===u||moving;u.rule.visible=dims&&sel===u&&!moving&&!near();if(u.rule2)u.rule2.visible=u.rule.visible&&(u.t>.5||u.xray)});S.updateMatrixWorld();R.render(S,C);label();
  }
  theme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);

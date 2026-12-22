@@ -1,7 +1,15 @@
 {
   "name": "GrowDouble",
-  "version": "2.13",
+  "version": "2.14",
   "history": [
+    {
+      "version": "2.14",
+      "date": "2026-12-22",
+      "changes": [
+        "Airflow in the 3D view: blue mist from humidifiers and warm, fire-colored air from heaters, through their hoses and into the space",
+        "An Airflow button above the 3D view: always, only while a device is probably running (from its settings and the hygrometer), or off. It stays still if the phone is set to reduce motion"
+      ]
+    },
     {
       "version": "2.13",
       "date": "2026-12-22",
