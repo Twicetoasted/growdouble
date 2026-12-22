@@ -98,7 +98,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 .view{display:flex;gap:12px;align-items:flex-start;padding:6px 0 10px}.view p{margin:0 0 4px;font-size:15px}.view>div{flex:1}.view a{color:inherit}.views.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.views.two .view{display:block}.views.two .view>a{display:block;margin-bottom:6px}.snip.none{display:grid;place-items:center;color:var(--soft);font-size:14px}
 .shot{position:relative;border-radius:6px;overflow:hidden}.shot img{display:block;width:100%}.shot i{position:absolute;border:2px solid #fff;border-radius:3px;box-shadow:0 0 0 1px #0008}.shot span{position:absolute;left:0;top:0;background:#fff;color:#151a0d;font:700 12px/1.3 Archivo,sans-serif;padding:0 4px}
 #foot .note{margin-bottom:12px}.air{display:inline-flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;margin:-2px 0 10px;padding:4px 12px;min-height:38px;border-radius:19px;text-align:left}.air span{font-weight:500}.air.old{opacity:.65}.air em{font-style:normal;font-weight:700;color:var(--hot)}.tgt{border:1px solid var(--line);border-radius:12px;padding:4px 14px 6px;margin:12px 0}.tgt h3{margin:10px 0 4px}.tgt p{margin:4px 0 8px}.okay{color:light-dark(#2f7d2e,#8ccf6b)}
-:root{--c-line:light-dark(#2b6f8f,#79c2e6);--c-green:light-dark(#2f7d2e,#6cae4c);--c-yellow:light-dark(#c08a00,#c98f00);--c-brown:light-dark(#8a4b22,#a0522d)}.clim .band{fill:light-dark(#2f7d2e,#8ccf6b);opacity:.14}.clim .rd .k{display:inline-flex;align-items:center;gap:4px;margin-right:10px}.clim .rd i{width:10px;height:10px;border-radius:3px;display:inline-block}a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;font-weight:600;font-size:15px;text-decoration:none;color:inherit}
+:root{--c-line:light-dark(#2b6f8f,#79c2e6);--c-green:light-dark(#2f7d2e,#6cae4c);--c-yellow:light-dark(#c08a00,#c98f00);--c-brown:light-dark(#8a4b22,#a0522d)}.clim .band{fill:light-dark(#2f7d2e,#8ccf6b);opacity:.16}.clim .nt{fill:light-dark(#18201a,#000);opacity:.07}.clim .vt{stroke-dasharray:2 3;opacity:.7}.clim .now{stroke-dasharray:3 3}.clim .rd .k{display:inline-flex;align-items:center;gap:4px;margin-right:10px}.clim .rd i{width:10px;height:10px;border-radius:3px;display:inline-block}a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;font-weight:600;font-size:15px;text-decoration:none;color:inherit}
 .clim{margin:12px 0 4px}.clim figcaption{font-weight:700;margin-bottom:2px}.clim svg{display:block;width:100%;height:auto;touch-action:pan-y}.clim text{font-size:11px;fill:var(--soft)}.clim .gl{stroke:var(--line);stroke-width:1}.clim .ln{fill:none;stroke:light-dark(#2f7d2e,#8ccf6b);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.clim .cr{stroke:var(--soft);stroke-width:1}.clim .dt{fill:light-dark(#2f7d2e,#8ccf6b);stroke:var(--panel);stroke-width:2}.clim .rd{min-height:1.4em;margin:2px 0 0;font-size:14px}
 .sh{font-size:21px;line-height:1.15;font-weight:780;font-stretch:108%;margin:14px 0 4px}.sec{padding:2px 0 8px;border-top:1.5px solid var(--line)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 12px}.seg button{padding:0 6px}
@@ -575,7 +575,7 @@ Object.assign(DO,{
  areadel:()=>{if(armed!=='area'){armed='area';return render(true)}const id=page.id,n=garden.areas.find(a=>a.id===id).name;armed='';page=guide&&guide.on?{k:'guide'}:{k:'home'};sel=null;commit(g=>g.areas=g.areas.filter(a=>a.id!==id),`${n} removed`)}
 });
 /* ───────── Hygrometers and climate. Readings arrive from the Android app over Bluetooth, about once a minute ───────── */
-let sens={},listen=null,day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
+let climGot=0,sens={},listen=null,day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
 let leafOn=(()=>{try{return localStorage.getItem('gd-leaf')==='1'}catch(e){return false}})();
 let tempU=(()=>{try{return localStorage.getItem('gd-temp')}catch(e){return null}})()||(/^en-(US|LR)|^my/.test(navigator.language||'')?'F':'C');
 const toU=c=>tempU==='F'?c*9/5+32:c,deg=c=>Math.round(toU(c))+'°'+tempU,deg1=c=>Math.round(toU(c)*10)/10+'°'+tempU,diff=c=>(tempU==='F'?Math.round(c*1.8):Math.round(c*10)/10)+' °'+tempU;
@@ -626,21 +626,42 @@ function listenLine(){const L=listen,a=APP(),bo=a&&a.batteryOk?a.batteryOk():tru
  return `<p class="note">Listening ${L.fast?'often, because the phone is charging':'every few seconds. It listens more often while charging'}. Last heard a hygrometer ${since}.${L.restarts?` Restarted listening ${L.restarts===1?'once':L.restarts+' times'} after quiet spells.`:''}</p>${fix}`}
 
 /* ── charts. Every chart on a page covers the same dates, so one drag reads them all at the same moment. ── */
-function chart(id,title,series,o){const P=series.flatMap(s=>s.pts);if(P.length<2)return'';const W=340,H=o.H||124,L=46,R=10,T=10,B=22,t0=o.t0,t1=o.t1,vs=P.map(p=>p[1]);
- let lo=Math.min(...vs,...(o.band||[])),hi=Math.max(...vs,...(o.band||[]));if(o.zero)lo=0;if(hi-lo<.2){lo-=.5;hi+=.5}const pad=(hi-lo)*.1;if(!o.zero)lo-=pad;hi+=pad;
- const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B),gap=Math.max((t1-t0)/90,30*6e4),f=o.fmt;
- const line=s=>s.pts.map((p,i)=>(!i||p[0]-s.pts[i-1][0]>(s.gap||gap)?'M':'L')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
- const when=t=>{const d=new Date(t);return climDays>1?`${d.getMonth()+1}/${d.getDate()}`:d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
- climCharts[id]={series,X,Y,f,t0,t1};const ticks=[lo+pad*(o.zero?0:1),(lo+hi)/2,hi-pad];
- return `<figure class="clim"><figcaption>${title}${o.band?` <span class="s">· shaded: the range to aim for</span>`:''}</figcaption><svg viewBox="0 0 ${W} ${H}" data-c="${id}" role="img" aria-label="${title}">${o.band?`<rect x="${L}" width="${W-L-R}" y="${Y(o.band[1]).toFixed(1)}" height="${Math.max(0,Y(o.band[0])-Y(o.band[1])).toFixed(1)}" class="band"/>`:''}${ticks.map(y=>`<line x1="${L}" x2="${W-R}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" class="gl"/><text x="${L-6}" y="${(Y(y)+4).toFixed(1)}" text-anchor="end">${(o.tick||f)(y)}</text>`).join('')}
-  ${series.map(s=>`<path d="${line(s)}" class="ln" style="stroke:${s.c}"/>${s.pts.length<13?s.pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3" fill="${s.c}"/>`).join(''):''}`).join('')}
-  <text x="${L}" y="${H-5}">${when(t0)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${when(t1)}</text><g class="hv" visibility="hidden"><line y1="${T}" y2="${H-B}" class="cr"/>${series.map(s=>`<circle r="4.5" class="dt" style="fill:${s.c}"/>`).join('')}</g></svg>
-  <p class="rd">${series.length>1?series.map(s=>`<span class="k"><i style="background:${s.c}"></i>${s.name}</span>`).join(''):''}</p></figure>`}
+/* nice round numbers for an axis: steps of 1, 2, 2.5 or 5 times a power of ten */
+function niceTicks(lo,hi,n){const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p,o=[];for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)o.push(+v.toFixed(6));return{ticks:o,step:st}}
+/* time marks at round hours or days, in the phone's own time */
+function timeTicks(t0,t1){const days=(t1-t0)/864e5,o=[];
+ if(days<=1.5){for(let d=new Date(t0);d<=t1;){d.setMinutes(0,0,0);d.setHours(Math.ceil((d.getHours()+(d.getTime()<t0?1:0))/6)*6);if(+d>=t0&&+d<=t1)o.push([+d,d.getHours()===0?d.toLocaleDateString([],{weekday:'short'}):d.toLocaleTimeString([],{hour:'numeric'})]);d=new Date(+d+36e5)}}
+ else{const every=days<=10?1:7;for(let d=new Date(t0);+d<=t1;d.setDate(d.getDate()+1)){d.setHours(0,0,0,0);if(+d<t0)continue;if(every===7&&d.getDay()!==1)continue;o.push([+d,every===1?d.toLocaleDateString([],{weekday:'short'}):d.toLocaleDateString([],{month:'numeric',day:'numeric'})])}}
+ return o.filter((x,i,a)=>!i||x[0]!==a[i-1][0])}
+/* the stretches with the lights off, from a camera's light times */
+function nights(t0,t1,lights){if(!lights||lights.on===lights.off)return[];const o=[];let a=null;for(let t=t0;t<=t1;t+=5*6e4){const off=!GC.lit(t,lights);if(off&&a===null)a=t;if(!off&&a!==null){o.push([a,t]);a=null}}if(a!==null)o.push([a,t1]);return o}
+/* one chart. Every chart on a page covers the same dates, so one drag reads them all at the same moment.
+   o: t0, t1, fmt (a value as text), tick (an axis label), bands [{a, b, lo, hi}] to shade as the range to aim for, nights, zero (start at 0) */
+function chart(id,title,series,o){const P=series.flatMap(s=>s.pts).filter(p=>p[0]>=o.t0&&p[0]<=o.t1);if(P.length<2)return'';const W=340,H=o.H||132,L=40,R=8,T=8,B=20,t0=o.t0,t1=o.t1,vs=P.map(p=>p[1]),bands=o.bands||[];
+ let lo=Math.min(...vs,...bands.map(b=>b.lo)),hi=Math.max(...vs,...bands.map(b=>b.hi));if(o.zero)lo=0;if(hi-lo<1e-6){lo-=.5;hi+=.5}
+ const nt=niceTicks(lo,hi,3);lo=o.zero?0:Math.min(lo,nt.ticks[0]);hi=Math.max(hi,nt.ticks[nt.ticks.length-1]);const pad=(hi-lo)*.04;if(!o.zero)lo-=pad;hi+=pad;
+ const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B),gap=Math.max((t1-t0)/120,20*6e4),f=o.fmt,tk=o.tick||f,c=v=>v.toFixed(1);
+ /* a line through readings close together, a dot for one on its own */
+ const draw=s=>{const pts=s.pts.filter(p=>p[0]>=t0&&p[0]<=t1),runs=[];for(const p of pts){const r=runs[runs.length-1];if(r&&p[0]-r[r.length-1][0]<=(s.gap||gap))r.push(p);else runs.push([p])}
+  return runs.map(r=>r.length>1?`<path d="${r.map((p,i)=>(i?'L':'M')+c(X(p[0]))+' '+c(Y(p[1]))).join('')}" class="ln" style="stroke:${s.c}"/>`:`<circle cx="${c(X(r[0][0]))}" cy="${c(Y(r[0][1]))}" r="2.2" fill="${s.c}"/>`).join('')};
+ climCharts[id]={series:series.map(s=>({...s,pts:s.pts.filter(p=>p[0]>=t0&&p[0]<=t1)})),X,Y,f,t0,t1,L,R,W};
+ const s0=series[0].pts.filter(p=>p[0]>=t0&&p[0]<=t1).map(p=>p[1]),sum=series.length===1&&s0.length>1?`<span class="s"> · low ${f(Math.min(...s0))}, high ${f(Math.max(...s0))}</span>`:'';
+ return `<figure class="clim"><figcaption>${title}${sum}</figcaption><svg viewBox="0 0 ${W} ${H}" data-c="${id}" role="img" aria-label="${title}${s0.length?`, from ${f(Math.min(...s0))} to ${f(Math.max(...s0))}`:''}">
+  ${(o.nights||[]).map(([a,b])=>`<rect x="${c(X(a))}" width="${c(X(b)-X(a))}" y="${T}" height="${H-T-B}" class="nt"/>`).join('')}
+  ${bands.map(b=>`<rect x="${c(X(Math.max(t0,b.a)))}" width="${c(Math.max(0,X(Math.min(t1,b.b))-X(Math.max(t0,b.a))))}" y="${c(Y(b.hi))}" height="${c(Math.max(0,Y(b.lo)-Y(b.hi)))}" class="band"/>`).join('')}
+  ${nt.ticks.filter(v=>v>=lo&&v<=hi).map(v=>`<line x1="${L}" x2="${W-R}" y1="${c(Y(v))}" y2="${c(Y(v))}" class="gl"/><text x="${L-5}" y="${c(Y(v)+4)}" text-anchor="end">${tk(v)}</text>`).join('')}
+  ${timeTicks(t0,t1).map(([t,s])=>`<line x1="${c(X(t))}" x2="${c(X(t))}" y1="${T}" y2="${H-B}" class="gl vt"/><text x="${c(X(t))}" y="${H-5}" text-anchor="middle">${s}</text>`).join('')}
+  ${series.map(draw).join('')}<line x1="${W-R}" x2="${W-R}" y1="${T}" y2="${H-B}" class="cr now"/>
+  <g class="hv" visibility="hidden"><line y1="${T}" y2="${H-B}" class="cr"/>${series.map(s=>`<circle r="4.5" class="dt" style="fill:${s.c}"/>`).join('')}</g></svg>
+  <p class="rd">${series.length>1?series.map(s=>`<span class="k"><i style="background:${s.c}"></i>${s.name}</span>`).join(''):'&nbsp;'}</p></figure>`}
 const nearest=(pts,t,w)=>{let b=null;for(const p of pts)if(!b||Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return b&&Math.abs(b[0]-t)<=w?b:null};
-function crossAt(t){for(const[id,c]of Object.entries(climCharts)){const sv=document.querySelector(`svg[data-c="${id}"]`);if(!sv)continue;const g=sv.querySelector('.hv'),x=c.X(t),w=Math.max((c.t1-c.t0)/60,40*6e4),hits=c.series.map(s=>nearest(s.pts,t,w));
- g.setAttribute('visibility','visible');const ln=g.querySelector('line');ln.setAttribute('x1',x);ln.setAttribute('x2',x);g.querySelectorAll('circle').forEach((e,i)=>{const h=hits[i];e.setAttribute('visibility',h?'visible':'hidden');if(h){e.setAttribute('cx',c.X(h[0]));e.setAttribute('cy',c.Y(h[1]))}});
- const when=new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});sv.parentNode.querySelector('.rd').innerHTML=`${when}: `+c.series.map((s,i)=>`${c.series.length>1?`<span class="k"><i style="background:${s.c}"></i>${s.name}</span> `:''}<b>${hits[i]?c.f(hits[i][1]):'–'}</b>`).join(' ')}}
-for(const t of['pointerdown','pointermove'])$('work').addEventListener(t,e=>{const sv=e.target.closest&&e.target.closest('.clim svg'),c=sv&&climCharts[sv.dataset.c];if(!c||(t==='pointermove'&&e.pointerType!=='mouse'&&!e.buttons))return;const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340;crossAt(c.t0+(x-46)/(340-56)*(c.t1-c.t0))});
+/* show the reading nearest to a moment on every chart. The time shown is the reading's own, never a moment after now. */
+function crossAt(t){const any=Object.values(climCharts)[0];if(!any)return;t=Math.max(any.t0,Math.min(any.t1,t));
+ for(const[id,c]of Object.entries(climCharts)){const sv=document.querySelector(`svg[data-c="${id}"]`);if(!sv)continue;const g=sv.querySelector('.hv'),w=Math.max((c.t1-c.t0)/100,15*6e4),hits=c.series.map(s=>nearest(s.pts,t,w)),h0=hits.find(Boolean),x=c.X(h0?h0[0]:t);
+  g.setAttribute('visibility','visible');const ln=g.querySelector('line');ln.setAttribute('x1',x);ln.setAttribute('x2',x);g.querySelectorAll('circle').forEach((e,i)=>{const h=hits[i];e.setAttribute('visibility',h?'visible':'hidden');if(h){e.setAttribute('cx',c.X(h[0]));e.setAttribute('cy',c.Y(h[1]))}});
+  const when=x=>new Date(x).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+  sv.parentNode.querySelector('.rd').innerHTML=!h0?`No reading near ${when(t)}`:`${when(h0[0])}: `+c.series.map((s,i)=>`${c.series.length>1?`<span class="k"><i style="background:${s.c}"></i>${s.name}</span> `:''}<b>${hits[i]?c.f(hits[i][1]):'–'}</b>`).join(' ')}}
+for(const t of['pointerdown','pointermove'])$('work').addEventListener(t,e=>{const sv=e.target.closest&&e.target.closest('.clim svg'),c=sv&&climCharts[sv.dataset.c];if(!c||(t==='pointermove'&&e.pointerType!=='mouse'&&!e.buttons))return;const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;crossAt(c.t0+(x-c.L)/(c.W-c.L-c.R)*(c.t1-c.t0))});
 
 /* the leaf colour of every camera box in a place, averaged per photo */
 async function pullLeaf(key,ids,days){const want=key+':'+days;if(leafKey===want)return;leafKey=want;leafRows=null;const by={};
@@ -648,8 +669,8 @@ async function pullLeaf(key,ids,days){const want=key+':'+days;if(leafKey===want)
  if(leafKey!==want)return;leafRows=Object.values(by).map(b=>({at:b.at,green:b.green/b.n,yellow:b.yellow/b.n,brown:b.brown/b.n})).sort((a,b)=>a.at-b.at);if(page.k==='climate')render(true)}
 
 function climPage(){const key=page.id,q=airAt(key),I=info(key);if(!q||!I)return home();const R=judge(key),T=I.T,k=q.k,want=q.s.id+':'+k+':'+climDays;
- if(climKey!==want){climKey=want;climPts=null;fetch(`/api/sensors/${q.s.id}/history?days=${climDays}`).then(r=>r.json()).then(p=>{if(climKey===want&&page.k==='climate'){climPts=Array.isArray(p)?p:[];render(true)}}).catch(()=>{})}
- if(leafOn)pullLeaf(key,I.ids,climDays);climCharts={};const t1=Date.now(),t0=t1-climDays*864e5,P=(climPts||[]).filter(p=>p['t'+k]!=null),S=f=>P.map(p=>[p.at,p[f+k]]),C='var(--c-line)';
+ if(climKey!==want||Date.now()-climGot>6e4){if(climKey!==want)climPts=null;climKey=want;climGot=Date.now();fetch(`/api/sensors/${q.s.id}/history?days=${climDays}`).then(r=>r.json()).then(p=>{if(climKey===want&&page.k==='climate'){climPts=Array.isArray(p)?p:[];render(true)}}).catch(()=>{})}
+ if(leafOn)pullLeaf(key,I.ids,climDays);climCharts={};const t1=Date.now(),t0=t1-climDays*864e5,NT=nights(t0,t1,I.lights),tBands=I.lights?[...nights(t0,t1,I.lights).map(([a,b])=>({a,b,lo:toU(T.night[0]),hi:toU(T.night[1])})),...(()=>{const o=[];let a=t0;for(const[x,y]of NT){if(x>a)o.push({a,b:x,lo:toU(T.day[0]),hi:toU(T.day[1])});a=y}if(a<t1)o.push({a,b:t1,lo:toU(T.day[0]),hi:toU(T.day[1])});return o})()]:[{a:t0,b:t1,lo:toU(T.night[0]),hi:toU(T.day[1])}],P=(climPts||[]).filter(p=>p['t'+k]!=null),S=f=>P.map(p=>[p.at,p[f+k]]),C='var(--c-line)';
  const stg=I.st.key?`${T.name}${I.st.mixed?` (also ${I.st.mixed.filter(x=>x!==I.st.key).map(x=>GC.TARGETS[x].name).join(', ')} here; the ranges suit the most plants)`:''}`:'vegetative growth (no plants here yet)';
  const d=R&&R.day,n=R&&R.night,hm=I.hum,ht=I.heat;
  const here=[['humidifiers',hm],['heaters',ht]].filter(x=>x[1]).map(([k,q])=>`<div class="sysb"><p class="line" style="border:0"><b>${esc(q.name)}</b></p>${devSet(I.a,k,I.a[k].indexOf(q),R&&R.rec&&R.rec[k==='heaters'?'heat':'hum'])}</div>`).join('')||`<p>About <b>${R&&R.set?R.set.rh:Math.round(GC.rhFor(q.t,(T.vpd[0]+T.vpd[1])/2)/5)*5}%</b> humidity keeps VPD in range at ${deg(R&&R.set?R.set.at:q.t)}. Add your heater and humidifier in the Climate tab to get settings for them here.</p>`;
@@ -661,13 +682,14 @@ function climPage(){const key=page.id,q=airAt(key),I=info(key);if(!q||!I)return 
  ${R&&R.notes.length?R.notes.map(x=>`<p class="${x.level==='info'?'s':''}"><b class="${x.level==='bad'?'due':''}">${esc(x.t.replace(/\.$/,''))}.</b> ${esc(x.d)}</p>`).join(''):R&&R.n>=6?'<p class="okay">✓ Nothing to change today.</p>':''}</section>
  <div class="seg" role="group" aria-label="Time range">${[[1,'Day'],[7,'Week'],[30,'Month']].map(([d,t])=>`<button data-a="cdays" data-v="${d}" aria-pressed="${d===climDays}">${t}</button>`).join('')}</div>
  ${!climPts?'<p class="s">Loading…</p>':P.length<2?'<p class="s">Not enough readings for a chart yet. One comes in about every minute.</p>':
-  chart('t','Temperature',[{name:'Temperature',c:C,pts:S('t').map(p=>[p[0],toU(p[1])])}],{t0,t1,fmt:v=>Math.round(v*10)/10+'°'+tempU,tick:v=>Math.round(v)+'°',band:[toU(T.night[0]),toU(T.day[1])]})+
-  chart('h','Humidity',[{name:'Humidity',c:C,pts:S('h')}],{t0,t1,fmt:v=>Math.round(v)+'%',band:T.rh})+
-  chart('v','VPD, kPa',[{name:'VPD',c:C,pts:S('vpd')}],{t0,t1,fmt:v=>v.toFixed(2)+' kPa',tick:v=>v.toFixed(1),band:T.vpd})}
+  chart('t','Temperature',[{name:'Temperature',c:C,pts:S('t').map(p=>[p[0],toU(p[1])])}],{t0,t1,nights:NT,fmt:v=>Math.round(v*10)/10+'°'+tempU,tick:v=>Math.round(v)+'°',bands:tBands})+
+  chart('h','Humidity',[{name:'Humidity',c:C,pts:S('h')}],{t0,t1,nights:NT,fmt:v=>Math.round(v)+'%',bands:[{a:t0,b:t1,lo:T.rh[0],hi:T.rh[1]}]})+
+  chart('v','VPD',[{name:'VPD',c:C,pts:S('vpd')}],{t0,t1,nights:NT,fmt:v=>v.toFixed(2)+' kPa',tick:v=>+v.toFixed(2)+'',bands:[{a:t0,b:t1,lo:T.vpd[0],hi:T.vpd[1]}]})+
+  `<p class="note">Shaded: the range to aim for. Darker stripes: lights off${I.lights?'':' (set a camera’s light times to see them)'}. Point at or drag across a chart to read every chart at that moment.</p>`}
  <div class="row"><button data-a="leaf" aria-pressed="${leafOn}">${leafOn?'Hide leaf color':'Add leaf color'}</button><button data-a="tempu">Show ${tempU==='F'?'°C':'°F'}</button><a class="btn" href="/api/sensors/${q.s.id}/csv?days=${Math.max(30,climDays)}" download>Download readings</a></div>
  ${leafOn?(!leafRows?'<p class="s">Loading leaf color…</p>':leafRows.length<2?'<p class="s">No leaf color for this space in this range. It comes from camera boxes on the plants here.</p>':
-  chart('g','Leaf green',[{name:'Green',c:'var(--c-green)',pts:leafRows.map(r=>[r.at,r.green]),gap:864e5}],{t0,t1,fmt:v=>Math.round(v)+'%',zero:1})+
-  chart('y','Yellow and brown',[{name:'Yellow',c:'var(--c-yellow)',pts:leafRows.map(r=>[r.at,r.yellow]),gap:864e5},{name:'Brown',c:'var(--c-brown)',pts:leafRows.map(r=>[r.at,r.brown]),gap:864e5}],{t0,t1,fmt:v=>(Math.round(v*10)/10)+'%',zero:1})+
+  chart('g','Leaf green',[{name:'Green',c:'var(--c-green)',pts:leafRows.map(r=>[r.at,r.green]),gap:864e5}],{t0,t1,nights:NT,fmt:v=>Math.round(v)+'%',zero:1})+
+  chart('y','Yellow and brown',[{name:'Yellow',c:'var(--c-yellow)',pts:leafRows.map(r=>[r.at,r.yellow]),gap:864e5},{name:'Brown',c:'var(--c-brown)',pts:leafRows.map(r=>[r.at,r.brown]),gap:864e5}],{t0,t1,nights:NT,fmt:v=>(Math.round(v*10)/10)+'%',zero:1})+
   '<p class="note">Leaf color is the average of the camera boxes in this space, on the same dates as the climate above. Drag across any chart to read them all at one moment.</p>'):''}
  <p class="note">VPD is worked out from the air temperature and humidity, like the hygrometer’s own app. The ranges are common grow-guide numbers, a starting point rather than a rule.</p>`}
 
