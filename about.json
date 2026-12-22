@@ -1,7 +1,14 @@
 {
   "name": "GrowDouble",
-  "version": "2.1",
+  "version": "2.2",
   "history": [
+    {
+      "version": "2.2",
+      "date": "2026-12-21",
+      "changes": [
+        "Heaters for any grow area, inside or outside with a hose through a port"
+      ]
+    },
     {
       "version": "2.1",
       "date": "2026-12-20",

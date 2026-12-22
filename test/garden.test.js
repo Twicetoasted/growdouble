@@ -11,6 +11,14 @@ for(let i=0;i<6000;i++){const sys=()=>({type:any(['tank','cloner','pots','rails'
  for(const a of g.areas){if(a.kind==='room'){const d=G.doorOf(a);if(a.door.wall!=='none')assert(d&&d.from>=0&&d.from+d.w<=d.L+.01,'door')}if(a.kind==='cabinet'){const t=a.chambers.reduce((n,c)=>n+c.h,0);assert(Math.abs(t-(a.h-2-a.chambers.length))<.1)}}}
 });
 
+test('heaters keep to sensible sizes and stay stable', () => {
+  const g = G.normalize({areas: [{kind: 'tent', w: 48, d: 24, h: 72, heaters: [{wall: 'right', at: 66, y: 26}, {wall: 'nowhere', inside: 'true', w: 1e9, y: -4}, {}, {}, {}]}, {kind: 'room', heaters: [{}]}]});
+  const [a, b] = g.areas, [h1, h2] = a.heaters;
+  assert.strictEqual(a.heaters.length, 4); assert.deepStrictEqual([h1.wall, h1.at, h1.y, h1.inside], ['right', 66, 26, false]);
+  assert.deepStrictEqual([h2.wall, h2.inside, h2.y], ['right', true, 1]); assert(h2.w <= a.d - 2); assert.strictEqual(b.heaters[0].inside, true);
+  assert.deepStrictEqual(G.normalize(JSON.parse(JSON.stringify(g))), g);
+});
+
 test('lengths', () => {
 for(const[t,u,v]of[["12' 6\"",'in',150],['12.5 ft','in',150],['12.5','ft',150],['380 cm','in',149.61],['3.8 m','ft',149.61],['150','in',150],["10'",'in',120],['10’6','in',126],['abc','in',null],['250','cm',98.43]])assert.strictEqual(G.parseLen(t,u),v,t);
 for(const v of[150,120,99.5,143.99])assert(Math.abs(G.parseLen(G.boxLen(v,'ft'),'ft')-v)<.1);

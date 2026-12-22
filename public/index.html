@@ -137,8 +137,9 @@ function adopt(g){
   if(p)for(const k of LAY)if(Number.isFinite(p[k]))u[k]=p[k];if(o)for(const k of['open','t','xray','light'])u[k]=o[k];return u});
  /* anything without a place yet stands to the right of the rest */
  let edge=Math.max(...UNITS.filter(u=>u.x!==null).map(u=>u.x+footW(u)/2),-Infinity);
- const swing=(u,wall)=>u.kind==='room'&&u.area.door.wall===wall?u.area.door.w+8:0;let last=UNITS.filter(u=>u.x!==null).sort((a,b)=>b.x+footW(b)/2-a.x-footW(a)/2)[0];
- for(const u of UNITS)if(u.x===null){u.x=last?Math.round(edge+Math.max(u.kind==='room'||last.kind==='room'?26:16,swing(last,'right'),swing(u,'left'))+footW(u)/2):0;edge=u.x+footW(u)/2;last=u}
+ /* room the side needs for an open door and for heaters standing outside it */
+ const swing=(u,wall)=>(u.kind==='room'&&u.area.door.wall===wall?u.area.door.w+8:u.kind==='cabinet'&&wall==='left'?u.w:0)+Math.max(0,...u.area.heaters.filter(q=>q.wall===wall&&!q.inside).map(q=>q.gap+q.d+6));let last=UNITS.filter(u=>u.x!==null).sort((a,b)=>b.x+footW(b)/2-a.x-footW(a)/2)[0];
+ for(const u of UNITS)if(u.x===null){u.x=last?Math.round(edge+Math.max(u.kind==='room'||last.kind==='room'?26:16,swing(last,'right')+swing(u,'left')+4)+footW(u)/2):0;edge=u.x+footW(u)/2;last=u}
  RES=GD.systems(g).map(s=>({...s,W:s.w,D:s.d,sites:s.sites.map(q=>({...q,wx:q.x,wz:q.z}))}));
  sel=sel&&UNITS.find(u=>u.id===sel.id)||null;G&&G.rebuild()}
 const save=()=>{const v=spot=Object.fromEntries(UNITS.map(u=>[u.id,Object.fromEntries(LAY.map(k=>[k,u[k]]))]));if(live)put('settings/layout',v)};
@@ -155,7 +156,7 @@ function panel(){
  const f=document.activeElement&&document.activeElement.id;
  $('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
  <div class="row"><button class="go" id="x-edit">Change this ${KNAME(u.kind).toLowerCase()}</button>${u.kind==='room'&&u.area.door.wall==='none'?'':`<button id="x-door" aria-pressed="${u.open}">${u.open?'Close':'Open'} door</button>`}${u.kind==='room'?'':`<button id="x-ray" aria-pressed="${u.xray}">See through</button>`}<button id="x-light" aria-pressed="${u.light}">Lights</button><button id="x-turn">Turn 90°</button></div>
- ${zones(u).map((z,zi)=>`<div class="zone"><button class="in" id="x-z${zi}" aria-label="Look inside: ${esc(z.name)}">Look inside</button><h3>${esc(u.kind==='cabinet'?z.name:'Inside')}</h3><p>${GD.sayLen(z.w,un)} × ${GD.sayLen(z.d,un)} floor, ${GD.sayLen(z.h,un)} high</p><p class="s">${lightSays(z,un)}</p>${z.systems.map(s=>`<p class="it">${esc(s.name)}, ${plural(s.cols*s.rows,'plant')} max</p>`).join('')||'<p class="s">No growing system yet</p>'}</div>`).join('')}</div>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button data-n="tent">Add a tent</button><button data-n="cabinet">Add a cabinet</button><button data-n="room">Add a room</button></div>`;
+ ${zones(u).map((z,zi)=>`<div class="zone"><button class="in" id="x-z${zi}" aria-label="Look inside: ${esc(z.name)}">Look inside</button><h3>${esc(u.kind==='cabinet'?z.name:'Inside')}</h3><p>${GD.sayLen(z.w,un)} × ${GD.sayLen(z.d,un)} floor, ${GD.sayLen(z.h,un)} high</p><p class="s">${lightSays(z,un)}</p>${z.systems.map(s=>`<p class="it">${esc(s.name)}, ${plural(s.cols*s.rows,'plant')} max</p>`).join('')||'<p class="s">No growing system yet</p>'}</div>`).join('')}${u.area.heaters.map(q=>`<div class="zone"><h3>${esc(q.name)}</h3><p class="s">${q.inside?'Inside':'Outside, hose through a port'}, ${q.wall} side</p></div>`).join('')}</div>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button data-n="tent">Add a tent</button><button data-n="cabinet">Add a cabinet</button><button data-n="room">Add a room</button></div>`;
  $('all').setAttribute('aria-pressed',!sel);
  for(const v of['angle','front','top','up','down'])$('v-'+v).setAttribute('aria-pressed',view===v);
  const open=!!UNITS.length&&UNITS.every(u=>u.open);$('b-doors').setAttribute('aria-pressed',open);$('b-doors').textContent=open?'Doors open':'Open doors';
@@ -513,6 +514,13 @@ function areaPage(){const a=garden.areas.find(a=>a.id===page.id);if(!a)return ho
  <h3>Growing systems</h3>${z.systems.length?'':'<p class="s">Reservoirs, pots, cloners and tables go here. Each one gets its own plant spots and care log.</p>'}${plan(a,z)}${z.systems.length?'<p class="note" style="margin-bottom:10px">Drag a system to move it.</p>':''}${sy}
  <div class="two" style="align-items:end">${fld('sys-kind',z.systems.length?'Add another':'Add one',`<select id="sys-kind" data-draft>${opt(Object.entries(GD.SYSTEMS).map(([k,v])=>[k,v.name]),'tank')}</select>`)}<button class="${z.systems.length?'':'go'}" data-a="sysadd" style="margin-bottom:10px">Add</button></div></section>
  <section><h3>Lights</h3>${selIn('z.light.type','Kind',Object.entries(GD.LIGHTS),L.type)}${L.type==='none'?'':`<div class="two">${numIn('z.light.cols','Left to right',L.cols,1,10)}${numIn('z.light.rows','Front to back',L.rows,1,10)}</div><div class="three">${lenIn('z.light.w','Width',L.w,un==='ft'?'in':un)}${lenIn('z.light.d','Depth',L.d,un==='ft'?'in':un)}${lenIn('z.light.y','Above floor',L.y,un==='ft'?'in':un)}</div>`}</section>
+ <section><h3>Heaters</h3>${a.heaters.length?'':'<p class="s">Add one if this area has a heater, inside or outside.</p>'}${a.heaters.map((q,i)=>{const P='a.heaters.'+i+'.',side=q.wall==='left'||q.wall==='right',hu=un==='ft'?'in':un;return `<div class="sysb"><p class="line" style="border:0"><b>${esc(q.name)}</b></p>
+  <div class="two">${fld('g-a-heaters-'+i+'-name','Name',inp('g-a-heaters-'+i+'-name','text',q.name,`data-g="${P}name" data-t="t" maxlength="40" autocomplete="off"`))}${selIn(P+'inside','Where it stands',[['false','Outside, with a hose'],['true','Inside']],String(q.inside))}</div>
+  <div class="two">${selIn(P+'wall','Side, seen from the front',[['right','Right'],['left','Left'],['back','Back'],['front','Front']],q.wall)}${q.inside?'':lenIn(P+'y','Port height',q.y,hu)}</div>
+  ${fld('g-a-heaters-'+i+'-at',side?'Along that side, back to front':'Along that side, left to right',inp('g-a-heaters-'+i+'-at','range',q.at,`data-g="${P}at" data-t="n" min="0" max="100" step="1"`))}
+  <div class="two">${lenIn(P+'gap','Distance from the wall',q.gap,hu)}<div></div></div>
+  <details class="more"><summary>Heater size</summary><div class="three">${lenIn(P+'w','Width',q.w,hu)}${lenIn(P+'h','Height',q.h,hu)}${lenIn(P+'d','Depth',q.d,hu)}</div></details>
+  <div class="row" style="margin:0"><button class="del" data-a="heatdel" data-v="${i}">Remove this heater</button></div></div>`}).join('')}${a.heaters.length<4?`<div class="row"><button data-a="heatadd">Add a heater</button></div>`:''}</section>
  <section><button class="del" data-a="areadel">${armed==='area'?`Yes, remove this ${K}`:`Remove this ${K}`}</button></section>`}
 /* read one field of the editor and put it in the garden */
 function setField(el){const[who,...path]=el.dataset.g.split('.'),un=unitOf(garden.areas.find(a=>a.id===page.id)||{}),t=el.dataset.t;let v=el.value;
@@ -549,6 +557,8 @@ Object.assign(DO,{
  kind:b=>{const k=b.dataset.v;edz=0;commit(g=>{const a=g.areas.find(a=>a.id===page.id);if(a.kind===k)return;const z=GD.zones(a),all=z.flatMap(q=>q.systems),D=GD.KINDS[k];if(a.name===KNAME(a.kind))a.name=KNAME(k);if(a.w<D.w[0]||a.w>D.w[1]||a.d>D.d[1]||k==='cabinet'||a.kind==='cabinet')if(!all.length)[a.w,a.d,a.h]=D.def;if(k==='room')a.unit=a.unit||'ft';a.light=z[0].light;a.systems=all;if(k==='cabinet')a.chambers=[{light:z[0].light,systems:all}];else delete a.chambers;a.kind=k;delete a.door;delete a.notch})},
  paste:()=>{const v=GD.parseSize($('size-paste').value);if(!v)return toast('No size found in that text. It needs numbers like 48 x 24 x 72.');commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=v;if(v[2])a.h=v[2]},`Size set to ${v.map(n=>n1(n)).join(' × ')} in`)},
  swap:()=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=[a.d,a.w]}),
+ heatadd:()=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);a.heaters=[...a.heaters,{}]}),
+ heatdel:b=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);a.heaters.splice(+b.dataset.v,1)},'Heater removed'),
  areadel:()=>{if(armed!=='area'){armed='area';return render(true)}const id=page.id,n=garden.areas.find(a=>a.id===id).name;armed='';page=guide&&guide.on?{k:'guide'}:{k:'home'};sel=null;commit(g=>g.areas=g.areas.filter(a=>a.id!==id),`${n} removed`)}
 });
 /* ───────── Setup guide ───────── */
@@ -637,6 +647,7 @@ function start(){
  /* diode boards: bright dots on a dimmer white board; they light up through the same picture */
  const dots=(nx,ny,red)=>(g,n)=>{g.fillStyle='#8d8d86';g.fillRect(0,0,n,n);const a=n/nx,b=n/ny;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){g.fillStyle=red&&(i*3+j*5)%11===0?'#ff5f6e':'#ffffff';g.fillRect((i+.27)*a,(j+.27)*b,a*.46,b*.46)}};
  const ledT=tex(512,dots(12,16,true)),barT=tex(256,dots(12,1,false));ledT.encoding=barT.encoding=T.sRGBEncoding;
+ const ribs=tex(32,(g,n)=>{g.fillStyle='#888';g.fillRect(0,0,n,n);g.fillStyle='#222';g.fillRect(0,0,n,n*.35);g.fillStyle='#ddd';g.fillRect(0,n*.5,n,n*.2)},1,1);
  const netT=tex(64,(g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);g.fillStyle='#fff';g.fillRect(0,0,n,18);g.fillRect(0,0,18,n)},10,4);
  /* the floor grows with the garden: one line a foot, or every two feet once there are many */
  const floor=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshStandardMaterial({transparent:true,roughness:.95,metalness:0,envMapIntensity:.6}));
@@ -686,6 +697,9 @@ function start(){
   wood:std({color:col('#c9bfa8'),roughness:.6}),
   soil:std({color:col('#3a2a1d'),roughness:1}),
   dark:std({color:col('#0c0d0e'),roughness:.9}),
+  heat:std({color:col('#141517'),roughness:.55,envMapIntensity:.7}),
+  hose:std({color:col('#1c1d20'),roughness:.6,metalness:.15,bumpMap:ribs,bumpScale:.18,envMapIntensity:.7}),
+  disp:std({color:col('#140800'),emissive:col('#ff8a2a'),emissiveIntensity:1.4,roughness:.4}),
   body:std({color:col('#24272a'),roughness:.45,metalness:.4,envMapIntensity:.9}),
   clear:std({color:col('#dfeee8'),transparent:true,opacity:.16,roughness:.08,side:2,depthWrite:false}),
   green:std({color:col('#4c8a55'),transparent:true,opacity:.62,roughness:.08,metalness:.1})
@@ -842,6 +856,27 @@ u.glow=[M.mylar,M.mylarS];u.leds=[M.board,M.strip];
   u.glow=[M.wall];u.leds=[M.board,M.strip];zoneAt(g,zones(u)[0],.36,{u,M,w,d,h:h-.4});
  }
 
+ /* heaters. Outside ones blow through a port in the wall by a ribbed hose. "at" runs back to front on a side wall, and left to right on the front or back. */
+ const WALL={right:[1,0,0,1],left:[-1,0,0,1],back:[0,-1,1,0],front:[0,1,1,0]};
+ function heat(u,g,M){const a=u.area;for(const q of a.heaters||[]){const[nx,nz,tx,tz]=WALL[q.wall],L=tx?a.w:a.d,s=Math.max(-(L/2-q.w/2-1),Math.min(L/2-q.w/2-1,(q.at/100-.5)*L)),wx=nx*a.w/2+tx*s,wz=nz*a.d/2+tz*s,k=q.inside?-1:1,off=q.gap+q.d/2,H=new T.Group();
+  H.position.set(wx+nx*off*k,0,wz+nz*off*k);H.rotation.y=Math.atan2(-nx,-nz);
+  /* the box faces the wall from outside, and faces the room from inside */
+  if(q.inside)H.rotation.y+=Math.PI;const{w,d,h}=q;
+  H.add(box(w,h-.6,d,M.heat,0,h/2+.3,0),box(w*.82,.6,d*.82,M.joint,0,.3,0),box(w*.94,.25,d*.94,M.heat,0,h-.18,0));
+  for(let i=0;i<5;i++)for(const z of[1,-1])H.add(box(w*.62,.28,.2,M.joint,0,h*.22+i*h*.07,z*(d/2+.02)));
+  H.add(box(Math.min(2.6,w*.3),.12,Math.min(1.2,d*.3),M.disp,w*.2,h+.02,0));
+  const oy=h*.72,R=1.18;H.add(cyl(R+.25,1.4,M.joint,'z',-w*.12,oy,d/2+.7));g.add(H);
+  if(q.inside)continue;
+  /* the hose, from the outlet to the port, with a gentle droop */
+  H.updateMatrixWorld(true);const sp=new T.Vector3(-w*.12,oy,d/2+1.4).applyMatrix4(H.matrix),sl=u.kind==='tent'?Math.min(4,q.gap*.5+1):.9,ep=new T.Vector3(wx+nx*sl,q.y,wz+nz*sl),n=new T.Vector3(nx,0,nz),fl=Math.max(sl+1,q.gap*.55),up=ep.y>sp.y+3;
+  /* out of the outlet, along the floor or up, then level into the port */
+  const pts=[sp,sp.clone().addScaledVector(n,-1.2)];if(up)pts.push(new T.Vector3(wx+nx*fl,sp.y+(ep.y-sp.y)*.45,wz+nz*fl));else{const m=sp.clone().lerp(ep,.5);m.y=Math.min(sp.y,ep.y)-Math.min(3,q.gap*.25);pts.push(m)}pts.push(new T.Vector3(wx+nx*(sl+Math.min(2.2,q.gap*.3)),ep.y,wz+nz*(sl+Math.min(2.2,q.gap*.3))),ep);
+  const cv=new T.CatmullRomCurve3(pts),len=cv.getLength(),tb=new T.TubeGeometry(cv,48,R,14,false),uv=tb.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*len/.45);
+  const ho=new T.Mesh(tb,M.hose);ho.castShadow=ho.receiveShadow=true;g.add(ho);
+  /* the port: a fabric sleeve on a tent, a ring on anything else */
+  const pq=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),n),put=(o,at)=>{o.position.set(wx+nx*at,q.y,wz+nz*at);o.quaternion.copy(pq);g.add(o)};
+  put(cyl(R+.75,.5,M.trim,'y',0,0,0,R+.65),.25);if(u.kind==='tent')put(cyl(R+.1,sl,M.fabric,'y',0,0,0,R+.35),sl/2)}}
+
  function rules(u,g){
   const{w,d,h}=u,v=[],o=u.kind==='room'?9:3.2,q=1,L=(a,b)=>v.push(...a,...b),y=.3;
   L([-w/2,y,d/2+o],[w/2,y,d/2+o]);for(const x of[-w/2,w/2])L([x,y,d/2+o-q],[x,y,d/2+o+q]);
@@ -948,7 +983,7 @@ const z=d/2-3,g2=[];
  const junk=u=>{if(!u.g)return;S.remove(u.g);u.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry&&!shared.has(o.geometry)&&o.geometry.dispose();o.shadow&&o.shadow.map&&o.shadow.map.dispose()});u.g=null};
  const shared=new Set([leafG,fanG,fanS,heartG,stemG,budG,pickG]);
  const make=u=>{junk(u);
-  const g=u.g=new T.Group();u.lamps=[];u.under=[];u.seat={};u.rule2=null;({tent,cabinet,room})[u.kind](u,g,mats());rules(u,g);g.traverse(o=>o.userData.u=u);S.add(g);u.pose(u.t);sync(u);flora(u)};
+  const g=u.g=new T.Group();u.lamps=[];u.under=[];u.seat={};u.rule2=null;const M=mats();({tent,cabinet,room})[u.kind](u,g,M);heat(u,g,M);rules(u,g);g.traverse(o=>o.userData.u=u);S.add(g);u.pose(u.t);sync(u);flora(u)};
  function sync(u){
   u.g.visible=!sel||sel===u||moving;u.rule.visible=dims&&sel===u&&!moving;u.g.position.set(u.x,0,u.z);u.g.rotation.y=-u.r*P/2;
   u.lamps.forEach(l=>l.visible=u.light);u.glow.forEach(m=>m.emissiveIntensity=u.light?.035:0);u.leds.forEach(m=>m.emissiveIntensity=u.light?1.7:0);
