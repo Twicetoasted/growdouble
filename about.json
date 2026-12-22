@@ -1,7 +1,16 @@
 {
   "name": "GrowDouble",
-  "version": "2.12",
+  "version": "2.13",
   "history": [
+    {
+      "version": "2.13",
+      "date": "2026-12-22",
+      "changes": [
+        "Phone notifications through ntfy for climate problems, plant color warnings, care reminders and app problems, set up in Setup, Notifications",
+        "Quiet hours, reminders while a problem lasts, an optional message when it's fixed, and a test button",
+        "The screens and the notifications work out what needs attention the same way (lib/alerts.js)"
+      ]
+    },
     {
       "version": "2.12",
       "date": "2026-12-22",

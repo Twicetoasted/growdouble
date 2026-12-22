@@ -16,6 +16,7 @@ No account, no subscription, no cloud.
 - **Cameras.** Scheduled photos, leaf color charts, height from a ruler, and timelapses.
 - **Care.** Water changes, pH, EC and temperature, with reminders.
 - **Climate.** Temperature, humidity and VPD from a Bluetooth hygrometer, charted next to leaf color, with targets for each stage and suggested humidifier and heater settings. Needs the Android app, see [Hygrometers](docs/hygrometers.md).
+- **Notifications.** Phone notifications for climate problems, plant color warnings, care reminders and app problems, through the free ntfy app. See [Notifications](docs/notifications.md).
 
 ## What you need
 

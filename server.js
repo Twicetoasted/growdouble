@@ -384,6 +384,15 @@ function climate(id, days) {
   return pts;
 }
 
+/* ───────── notifications through ntfy (lib/notify.js) ───────── */
+const pick = pre => Object.fromEntries(Object.entries(docs).filter(([k]) => k.startsWith(pre + '/')).map(([k, v]) => [k.slice(pre.length + 1), v]));
+const ntfy = require('./lib/notify.js')({
+  conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, lan: () => !!(conf.lan && conf.pass), debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
+  state: () => { const sensors = pick('sensor'); return {garden, plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), cams: cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})),
+    sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), listen: docs['listen/app'] || null}; }
+});
+const ntfyOut = () => { const c = ntfy.cfg(); return {...c, token: undefined, hasToken: !!c.token, log: ntfy.log(), lan: !!(conf.lan && conf.pass)}; };
+
 /* take in a changed garden. Plants and camera boxes refer to its systems, so nothing with plants in it can disappear. */
 function setGarden(raw) {
   const g = Garden.normalize(raw), l = Object.fromEntries(Garden.systems(g).map(s => [s.id, s]));
@@ -422,6 +431,23 @@ async function api(req, res, u, me) {
   }
   if (p === '/api/garden' && req.method === 'POST') return send(res, setGarden(await body(req)));
   if (p === '/api/sensor' && req.method === 'POST') return send(res, hear(await body(req, 4e3)));
+  if (p === '/api/ntfy' && !write) return send(res, {...ntfyOut(), preview: ntfy.preview()});
+  if (p === '/api/ntfy' && req.method === 'POST') {
+    const b = await body(req, 4e3), c = ntfy.cfg(), D = ntfy.DEFAULTS;
+    if ('server' in b) { const v = String(b.server || '').trim() || D.server; if (!/^https?:\/\/[^\s/]+/i.test(v)) throw new Bad('The server address should start with https://'); c.server = v.replace(/\/+$/, ''); }
+    if ('topic' in b) { const v = String(b.topic || '').trim(); if (v && !/^[\w-]{1,64}$/.test(v)) throw new Bad('A topic can only have letters, numbers, - and _, up to 64 of them.'); c.topic = v; }
+    if (typeof b.token === 'string' && b.token.trim()) c.token = b.token.trim().slice(0, 200);
+    if (b.clearToken) c.token = '';
+    if ('on' in b) c.on = !!b.on && !!c.topic;
+    if (b.cats && typeof b.cats === 'object') for (const k of Object.keys(D.cats)) if (k in b.cats) c.cats[k] = !!b.cats[k];
+    if (b.quiet && typeof b.quiet === 'object') { c.quiet.on = !!b.quiet.on; for (const k of ['from', 'to']) if (/^\d\d:\d\d$/.test(b.quiet[k] || '')) c.quiet[k] = b.quiet[k]; }
+    for (const k of ['urgent', 'fixed', 'click']) if (k in b) c[k] = !!b[k];
+    if ('repeat' in b) { const v = Math.round(+b.repeat); if (v >= 1 && v <= 168) c.repeat = v; }
+    if (b.unit === 'C' || b.unit === 'F') c.unit = b.unit;
+    conf.ntfy = c; saveConf(); if (b.resend) ntfy.reset(); if (c.on) setTimeout(ntfy.check, 1000);
+    return send(res, ntfyOut());
+  }
+  if (p === '/api/ntfy/test' && req.method === 'POST') return send(res, {...(await ntfy.test()), ...ntfyOut()});
   /* the Android app says every 30 seconds whether it is listening for hygrometers. Kept in memory only. */
   if (p === '/api/listen' && req.method === 'POST') {
     const b = await body(req, 2e3), n = (v, hi) => { v = Math.round(+v); return Number.isFinite(v) && v >= 0 && v <= hi ? v : 0; };
@@ -506,7 +532,7 @@ const handler = (req, res) => {
   if (me < 1) { if (me) { res.writeHead(401, {'www-authenticate': 'Basic realm="GrowDouble", charset="UTF-8"'}); return res.end('Passcode needed. Any user name works.'); } res.writeHead(403); return res.end('Not allowed'); }
   let u; try { u = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   if (u.pathname.startsWith('/api/')) return void api(req, res, u).catch(e => { if (!(e instanceof Bad)) log('Problem:', e.stack); if (!res.headersSent) send(res, {error: e instanceof Bad ? e.message : 'Something went wrong. ' + (HOST === 'apk' ? 'Open the app’s log for details.' : 'The window GrowDouble runs in has the details.')}, e.code > 99 && e.code < 600 ? e.code : 500); });
-  if (u.pathname === '/analyze.js' || u.pathname === '/garden.js' || u.pathname === '/climate.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
+  if (u.pathname === '/analyze.js' || u.pathname === '/garden.js' || u.pathname === '/climate.js' || u.pathname === '/alerts.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
   const f = PAGES[u.pathname]; if (!f) { res.writeHead(404); return res.end('Not found'); }
   const boot = () => JSON.stringify({garden, layout: docs['settings/layout'] || {}, fresh: !docs['settings/garden'], host: HOST, onPhone: local(req.socket.remoteAddress)}).replace(/</g, '\\u003c');
   if (f.endsWith('.html')) return fs.readFile(path.join(HERE, 'public', f), 'utf8', (e, s) => { if (e) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, {'content-type': TYPES['.html'], 'cache-control': 'no-cache'}); res.end(s.replaceAll('{{version}}', VERSION).replace('{{boot}}', boot)); });

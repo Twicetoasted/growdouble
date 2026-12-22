@@ -119,6 +119,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <div id="foot"><p class="note">Press Arrange under the 3D view to drag areas around the floor.</p><div class="row"><button id="reset">Line the areas up again</button></div></div>
   <section class="sec"><h2 class="sh">Setup guide</h2><p class="note">Areas, plants, cameras, photo times, Wi-Fi and Google Drive, one step at a time.</p><div class="row"><button id="b-guide">Open the setup guide</button></div></section>
   <section class="sec"><h2 class="sh">Hygrometers</h2><div id="sens"></div></section>
+  <section class="sec"><h2 class="sh">Notifications</h2><div id="ntfy"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
   
   <section id="about"><h2>About</h2><p class="v">GrowDouble {{version}}</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
@@ -128,6 +129,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 <script>window.GH={{boot}}</script>
 <script src="/garden.js"></script>
 <script src="/climate.js"></script>
+<script src="/alerts.js"></script>
 <script src="/shim.js"></script>
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/OrbitControls.js"></script>
@@ -164,7 +166,7 @@ const zones=u=>GD.zones(u.area),KNAME=k=>GD.KINDS[k].name;
 const lightSays=(z,un)=>z.light.type==='none'?'No light':`${z.light.cols*z.light.rows>1?z.light.cols*z.light.rows+' ':''}${{panel:'LED panel',bars:'LED bar'}[z.light.type]}${z.light.cols*z.light.rows>1?'s':''}, ${GD.sayLen(z.light.y,un)} above the floor`;
 function panel(){
  const f=document.activeElement&&document.activeElement.id;
- setTimeout(fillSens);$('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
+ setTimeout(fillSens);setTimeout(()=>fillNtfy(true));$('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
  <div class="row"><button class="go" id="x-edit">Change this ${KNAME(u.kind).toLowerCase()}</button>${u.kind==='room'&&u.area.door.wall==='none'?'':`<button id="x-door" aria-pressed="${u.open}">${u.open?'Close':'Open'} door</button>`}${u.kind==='room'?'':`<button id="x-ray" aria-pressed="${u.xray}">See through</button>`}<button id="x-light" aria-pressed="${u.light}">Lights</button><button id="x-turn">Turn 90°</button></div>
  ${zones(u).map((z,zi)=>`<div class="zone"><button class="in" id="x-z${zi}" aria-label="Look inside: ${esc(z.name)}">Look inside</button><h3>${esc(u.kind==='cabinet'?z.name:'Inside')}</h3><p>${GD.sayLen(z.w,un)} × ${GD.sayLen(z.d,un)} floor, ${GD.sayLen(z.h,un)} high</p><p class="s">${lightSays(z,un)}</p>${z.systems.map(s=>`<p class="it">${esc(s.name)}, ${plural(s.cols*s.rows,'plant')} max</p>`).join('')||'<p class="s">No growing system yet</p>'}</div>`).join('')}${[...u.area.heaters,...u.area.humidifiers].map(q=>`<div class="zone"><h3>${esc(q.name)}</h3><p class="s">${u.area.humidifiers.includes(q)?'Humidifier, ':''}${q.inside?'inside':'outside, hose through a port'}, ${q.wall} side</p></div>`).join('')}</div>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button data-n="tent">Add a tent</button><button data-n="cabinet">Add a cabinet</button><button data-n="room">Add a room</button></div>`;
  $('all').setAttribute('aria-pressed',!sel);
@@ -586,21 +588,17 @@ const agoS=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<
 const sigOf=r=>r>-70?'strong':r>-85?'fair':'weak',batt=mv=>Math.max(0,Math.min(100,Math.round((mv/1000-3.3)/1.5*100)))+'%';
 const spaces=()=>GD.spaces(garden),spaceOf=k=>spaces().find(s=>s.key===k);
 /* where a system's air is measured: its chamber in a cabinet with more than one, otherwise its area */
-const keyOf=r=>{const a=garden.areas.find(a=>a.id===r.unit);return a&&a.kind==='cabinet'&&a.chambers.length>1&&a.chambers[r.lvl]?a.id+'/'+a.chambers[r.lvl].id:r.unit};
+const keyOf=r=>GA.keyOf(garden,r);
 /* the reading for a place: a hygrometer's own sensor, or its probe on the cable */
-const airAt=key=>{for(const s of Object.values(sens)){const l=s.last;if(!l)continue;if(s.main===key)return{s,t:l.t,h:l.h,v:l.vpd,at:l.at,k:'',key};if(s.ext===key&&l.t2!=null)return{s,t:l.t2,h:l.h2,v:l.vpd2,at:l.at,k:'2',key}}return null};
+const airAt=key=>GA.airAt(sens,key);
 const airFor=r=>airAt(keyOf(r))||airAt(r.unit);
 /* everything about a place that the advice needs: its plants and their stage, light times, heater and humidifier */
-function info(key){const sp=spaceOf(key);if(!sp)return null;const a=sp.area,sys=RES.filter(r=>r.unit===a.id&&(sp.lvl===null||r.lvl===sp.lvl)),ids=new Set(sys.map(r=>r.id)),pl=mine().filter(([,p])=>ids.has(p.res)).map(([,p])=>p),st=GC.stageOf(pl,Date.now()),cam=Object.values(cams).find(c=>(c.zones||[]).some(z=>ids.has(z.res)));
- const camId=cam?Object.keys(cams).find(k=>cams[k]===cam):'';
- return{sp,a,ids,pl,st,T:GC.TARGETS[st.key||'veg'],lights:cam&&cam.on&&cam.off?{on:cam.on,off:cam.off}:null,lightsFrom:cam&&cam.name,lightsCam:camId,hum:(a.humidifiers||[]).find(q=>sp.lvl===null||roomOf(a,q)===sp.lvl),heat:(a.heaters||[]).find(q=>sp.lvl===null||roomOf(a,q)===sp.lvl)}}
-/* which chamber of a cabinet a heater or humidifier blows into: the one at its port's height, or the bottom one if it stands inside */
-const roomOf=(a,q)=>{if(a.kind!=='cabinet')return 0;const c=a.chambers,n=c.length-1;if(q.inside)return n;let top=a.h;for(let i=0;i<=n;i++){if(q.y>=top-c[i].h)return i;top-=c[i].h}return n};
-const ptsOf=q=>(day24[q.s.id]||[]).filter(p=>p['t'+q.k]!=null).map(p=>({at:p.at,t:p['t'+q.k],h:p['h'+q.k],vpd:p['vpd'+q.k]}));
-function judge(key){const q=airAt(key);if(!q)return null;const I=info(key);if(!I)return null;
- const r=GC.review(ptsOf(q),{stage:I.st.key||'veg',lights:I.lights,humidifier:I.hum&&I.hum.name,vpdMode:I.hum&&I.hum.vpd,humSet:I.hum&&I.hum.set,heater:I.heat&&I.heat.name,heatSet:I.heat&&I.heat.set,deg,diff});
- if(Date.now()-q.at>30*6e4)r.notes.unshift({level:'bad',t:'No new readings',d:`Nothing from ${q.s.name} since ${agoS(q.at)}. Check that the GrowDouble app is running near it, with Bluetooth on.`});return Object.assign(r,{q,I})}
-const climKeys=()=>{const ok=new Set(spaces().map(s=>s.key));return[...new Set(Object.values(sens).flatMap(s=>[s.main,s.last&&s.last.t2!=null?s.ext:'']))].filter(k=>k&&ok.has(k))};
+/* shared with the server's notifications: lib/alerts.js */
+const camList=()=>Object.entries(cams).map(([id,c])=>({id,...c})),actives=()=>mine().map(([,p])=>p);
+const info=key=>GA.spaceInfo(garden,actives(),camList(),key);
+const roomOf=GA.roomOf;
+const judge=key=>GA.judge({garden,plants:actives(),cams:camList(),sensors:sens,pts:day24,deg,diff},key);
+const climKeys=()=>GA.climKeys(garden,sens);
 /* the last day of every hygrometer, for the advice. Fetched at most every 10 minutes each. */
 async function pull24(force){let any=false;for(const s of Object.values(sens)){if(!force&&got24[s.id]&&Date.now()-got24[s.id]<6e5)continue;got24[s.id]=Date.now();try{const r=await fetch(`/api/sensors/${s.id}/history?days=1`);if(r.ok){day24[s.id]=await r.json();any=true}}catch(e){}}
  if(any&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form,#sens')))render()}
@@ -758,6 +756,42 @@ function tick(){const t=$('clk-t'),s=$('clk-s');if(!t)return;const now=Date.now(
  s.innerHTML=`<i style="background:${c}"></i>${txt}`;$('clock').title=on?'Connected to GrowDouble':'Not connected: what you see may be out of date'}
 setInterval(tick,1000);tick();
 $('clock').addEventListener('click',()=>show({k:'home'},'clim'));
+
+/* ───────── notifications through ntfy ───────── */
+let NT=null;
+const newTopic=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(12);crypto.getRandomValues(b);return'growdouble-'+[...b].map(x=>a[x%a.length]).join('')};
+async function fillNtfy(fresh){const e=$('ntfy');if(!e)return;if(!NT||fresh)try{NT=await api('/api/ntfy')}catch(err){e.innerHTML=`<p class="s">${esc(err.message)}</p>`;return}
+ const c=NT,C={climate:'Climate: air too dry or humid, cold nights, mold risk',plant:'Plant health: color warnings and plants you marked',care:'Care reminders: water changes, clones ready to move',app:'App problems: a hygrometer or the app stops reporting'};
+ const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),sub=c.topic?`${c.server}/${c.topic}`:'';
+ e.innerHTML=`<p class="note">Get a phone notification when something in the garden needs attention: the same list as Needs attention, through the free <b>ntfy</b> app. GrowDouble checks every 5 minutes and sends each problem once, then again only if it lasts.</p>
+ <form id="ntfy-f">
+  <label class="chk" for="n-on"><input type="checkbox" id="n-on" ${c.on?'checked':''}>Send notifications</label>
+  ${fld('n-topic','Topic: like a password, anyone who knows it can read the messages',`<div class="row" style="margin:0;flex-wrap:nowrap">${inp('n-topic','text',c.topic,'autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" style="flex:1"')}<button type="button" data-a="ntopic">New</button></div>`)}
+  <details class="more"><summary>Server and access token</summary>${fld('n-server','Server',inp('n-server','url',c.server,'autocomplete="off" autocapitalize="off" spellcheck="false"'))}
+   ${fld('n-token','Access token, only for a protected topic or your own server',inp('n-token','password','',`autocomplete="off" placeholder="${c.hasToken?'Saved. Type a new one to replace it.':'tk_…'}"`))}${c.hasToken?'<label class="chk" for="n-cleartok"><input type="checkbox" id="n-cleartok">Remove the saved token</label>':''}</details>
+  <h3>What to send</h3>${Object.entries(C).map(([k,t])=>`<label class="chk" for="n-c-${k}"><input type="checkbox" id="n-c-${k}" ${c.cats[k]!==false?'checked':''}>${t}</label>`).join('')}
+  <h3>When</h3>${fld('n-repeat','If a problem lasts, remind me every',`<select id="n-repeat">${opt([[3,'3 hours'],[6,'6 hours'],[12,'12 hours'],[24,'day'],[48,'2 days']].map(([v,t])=>[String(v),t]),String(c.repeat))}</select>`)}
+  <label class="chk" for="n-fixed"><input type="checkbox" id="n-fixed" ${c.fixed?'checked':''}>Tell me when a problem is fixed</label>
+  <label class="chk" for="n-quiet"><input type="checkbox" id="n-quiet" ${c.quiet.on?'checked':''}>Quiet hours</label>
+  <div class="two">${fld('n-from','From',inp('n-from','time',c.quiet.from))}${fld('n-to','To',inp('n-to','time',c.quiet.to))}</div>
+  <label class="chk" for="n-urgent"><input type="checkbox" id="n-urgent" ${c.urgent?'checked':''}>Still send urgent ones in quiet hours (mold risk, too cold, readings stopped)</label>
+  <label class="chk" for="n-click"><input type="checkbox" id="n-click" ${c.click?'checked':''}>Open GrowDouble when I tap one${c.lan?'':' (needs Other devices turned on in the setup guide)'}</label>
+  <div class="row"><button class="go">Save</button><button type="button" data-a="ntest" ${c.topic?'':'disabled'}>Send a test</button>${c.on?'<button type="button" data-a="nresend">Send everything current again</button>':''}</div>
+ </form>
+ <details class="more"><summary>Set up the phone that gets them</summary><ol class="steps"><li>Install <b>ntfy</b> from Google Play, F-Droid or the App Store.</li><li>Tap <b>+</b> and type the topic above${c.server!=='https://ntfy.sh'?`, with <b>Use another server</b> set to ${esc(c.server)}`:''}.</li><li>Tap <b>Send a test</b> here. It should arrive within seconds.</li></ol>${sub?`<p class="s">Or open <a href="${esc(sub)}" target="_blank" rel="noopener">${esc(sub)}</a> on that phone.</p>`:''}<p class="s">On ntfy.sh, keep the topic hard to guess, and don’t post it anywhere. Messages say what needs attention, such as plant names and readings, and nothing else.</p></details>
+ ${(NT.preview||[]).length?`<details class="more"><summary>What needs attention now (${NT.preview.length})</summary>${NT.preview.map(a=>`<p class="s">${a.level==='bad'?'<b class="due">Urgent.</b> ':''}${esc(a.t)}${a.sent?` · sent ${when(a.sent)}`:''}</p>`).join('')}</details>`:''}
+ ${c.log&&c.log.length?`<details class="more"><summary>Recently sent</summary>${c.log.slice(0,12).map(l=>`<p class="s">${when(l.at)}: ${esc(l.t)} ${l.ok?'✓':`<b class="due">not sent</b>, ${esc(l.err||'')}`}</p>`).join('')}</details>`:''}`;
+ $('ntfy-f').onsubmit=saveNtfy}
+async function saveNtfy(e){e&&e.preventDefault();const v=id=>$(id)&&$(id).value,ck=id=>!!($(id)&&$(id).checked);
+ const b={on:ck('n-on'),topic:v('n-topic').trim(),server:v('n-server'),cats:Object.fromEntries(['climate','plant','care','app'].map(k=>[k,ck('n-c-'+k)])),repeat:+v('n-repeat'),fixed:ck('n-fixed'),quiet:{on:ck('n-quiet'),from:v('n-from'),to:v('n-to')},urgent:ck('n-urgent'),click:ck('n-click'),unit:tempU};
+ const t=v('n-token');if(t&&t.trim())b.token=t.trim();if(ck('n-cleartok'))b.clearToken=1;
+ if(b.on&&!b.topic){toast('Choose a topic first, or tap New.');return}
+ try{NT={...NT,...await api('/api/ntfy',b)};toast(b.on?'Notifications on':'Saved');fillNtfy(true)}catch(err){toast(err.message)}}
+Object.assign(DO,{
+ ntopic:()=>{$('n-topic').value=newTopic();toast('New topic. Save, then add it in the ntfy app.')},
+ ntest:async()=>{try{const r=await api('/api/ntfy/test',{});toast(r.ok?'Test sent. Check the ntfy app.':r.err||'Not sent');NT={...NT,...r};fillNtfy(true)}catch(err){toast(err.message)}},
+ nresend:async()=>{try{await api('/api/ntfy',{resend:1});toast('Everything current goes out at the next check, within 10 minutes.');fillNtfy(true)}catch(err){toast(err.message)}}
+});
 
 /* ───────── Setup guide ───────── */
 let guide=null,SU=null,gcam=null;

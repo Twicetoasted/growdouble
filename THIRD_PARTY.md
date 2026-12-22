@@ -18,4 +18,6 @@ ffmpeg runs as its own separate program. If you hand out the APK, the GPL asks y
 
 The hygrometer broadcast layout in `android/java/app/growdouble/Thb1s.java` follows vivosun-thermo-hass by Artem Butusov (MIT, Copyright 2025), https://github.com/sormy/vivosun-thermo-hass. No code was copied.
 
+Notifications are sent to ntfy (https://ntfy.sh, Apache 2.0 and GPLv2), or to a server of your own. Nothing of ntfy's is included.
+
 GrowDouble talks to rclone (MIT) if you install it yourself. It is not included.
