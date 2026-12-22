@@ -619,7 +619,7 @@ const ERRS={1:'Bluetooth was already busy listening',2:'Android refused to start
 function listenLine(){const L=listen,a=APP(),bo=a&&a.batteryOk?a.batteryOk():true,fix=bo?'':`<div class="row"><button data-a="battery">Let GrowDouble run without battery limits</button></div>`;
  if(!L)return a?`<p class="note">The app hasn’t reported yet. It does every 30 seconds while running.</p>${fix}`:'';
  const old=Date.now()-L.at,ago=agoS,since=L.heard?agoS(L.heard):'not yet';
- if(old>2*6e4)return `<p class="note"><b class="due">The app stopped reporting ${ago(L.at)}.</b> Android has probably paused it. Set GrowDouble’s battery use to Unrestricted, and keep it out of Samsung’s sleeping apps.</p>${fix}`;
+ if(old>2*6e4)return `<p class="note"><b class="due">The app stopped reporting ${ago(L.at)}.</b> Android may have paused it, or it stopped. Check that GrowDouble’s notification is showing, set its battery use to Unrestricted, and turn off any battery saver that limits it. The app’s log in Setup, under About, says why it stopped.</p>${fix}`;
  if(!L.scanning)return `<p class="note"><b class="due">The app isn’t listening right now</b>${L.error?`: ${ERRS[L.error]||'error '+L.error}`:L.state!=='ok'?`: ${(BT[L.state]||'').toLowerCase()}`:''}. It tries again every 30 seconds.</p>${fix}`;
  return `<p class="note">Listening ${L.fast?'often, because the phone is charging':'every few seconds. It listens more often while charging'}. Last heard a hygrometer ${since}.${L.restarts?` Restarted listening ${L.restarts===1?'once':L.restarts+' times'} after quiet spells.`:''}</p>${fix}`}
 

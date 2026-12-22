@@ -25,8 +25,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Keeps GrowDouble's server running. It has its own process, so if Node stops, Android starts a fresh one
- * and the screens stay open.
+ * Keeps the app awake in the background and listens for hygrometers. It starts this app's own copy of GrowDouble
+ * (NodeService, in a process of its own) only when no copy is running on the phone, for example in Termux,
+ * and starts it again if it stops, waiting longer each time it fails.
  */
 public class ServerService extends Service {
   static final int PORT = 8791; /* one above the Termux version, so both can run on one phone */
@@ -36,7 +37,8 @@ public class ServerService extends Service {
   private PowerManager.WakeLock awake;
   private WifiManager.WifiLock wifi;
 
-  private static native int run(String[] args, String[] env, String log);
+  /* Node's entry point. Its native name is tied to this class, but NodeService is the one that calls it. */
+  static native int run(String[] args, String[] env, String log);
 
   static void start(Context c) { start(c, null); }
   static void start(Context c, String action) {
@@ -50,11 +52,12 @@ public class ServerService extends Service {
   @Override public int onStartCommand(Intent i, int flags, int id) {
     show();
     if (i != null && STOP.equals(i.getAction())) {
+      stopService(new Intent(this, NodeService.class));
       stopForeground(true); stopSelf(); android.os.Process.killProcess(android.os.Process.myPid());
       return START_NOT_STICKY;
     }
     Hygro.kick(this); /* also when the screen asks again after Bluetooth was allowed */
-    if (!started) { started = true; hold(); new Thread(null, new Runnable() { @Override public void run() { serve(); } }, "node", 4 << 20).start(); }
+    if (!started) { started = true; hold(); exits(); watch.run(); }
     return START_STICKY;
   }
 
@@ -73,6 +76,68 @@ public class ServerService extends Service {
     if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, 1 << 30); else startForeground(1, n);
   }
 
+  /* every minute: if neither copy of GrowDouble answers, start this app's own, with a growing wait after each failure */
+  private final android.os.Handler loop = new android.os.Handler(android.os.Looper.getMainLooper());
+  private final java.util.concurrent.ExecutorService check = java.util.concurrent.Executors.newSingleThreadExecutor();
+  private long next; private int fails;
+  private final Runnable watch = new Runnable() { @Override public void run() {
+    check.execute(new Runnable() { @Override public void run() {
+      boolean termux = answers(8790), own = answers(PORT), now = System.currentTimeMillis() >= next;
+      if (own) fails = 0;
+      if (!termux && !own && now) {
+        if (fails > 0) note(log(ServerService.this), "GrowDouble isn't answering, so it is being started again (try " + (fails + 1) + ")");
+        try { startService(new Intent(ServerService.this, NodeService.class)); } catch (RuntimeException e) { note(log(ServerService.this), "Could not start GrowDouble: " + e); }
+        next = System.currentTimeMillis() + Math.min(30, 1L << Math.min(fails, 5)) * 60000; fails++;
+      }
+    } });
+    loop.postDelayed(this, 60000);
+  } };
+  static boolean answers(int port) {
+    java.net.HttpURLConnection c = null;
+    try { c = (java.net.HttpURLConnection) new java.net.URL("http://127.0.0.1:" + port + "/about.json").openConnection(); c.setConnectTimeout(1500); c.setReadTimeout(4000); return c.getResponseCode() == 200; }
+    catch (IOException e) { return false; } finally { if (c != null) c.disconnect(); }
+  }
+
+  /** Writes why Android ended the app's processes since last time, so a crash or a kill shows up in the log. */
+  private void exits() {
+    if (Build.VERSION.SDK_INT < 30) return;
+    File seen = new File(getFilesDir(), "exits-seen"); long last = 0; try { last = Long.parseLong(read(seen).trim()); } catch (NumberFormatException e) { /* first time */ }
+    long top = last;
+    try {
+      java.util.List<android.app.ApplicationExitInfo> l = ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getHistoricalProcessExitReasons(getPackageName(), 0, 12);
+      for (int k = l.size() - 1; k >= 0; k--) {
+        android.app.ApplicationExitInfo x = l.get(k); if (x.getTimestamp() <= last) continue; top = Math.max(top, x.getTimestamp());
+        String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date(x.getTimestamp()));
+        StringBuilder b = new StringBuilder("Android ended " + x.getProcessName() + " at " + when + ": " + why(x.getReason()) + ", status " + x.getStatus() + (x.getDescription() != null ? ", " + x.getDescription() : ""));
+        if (x.getReason() == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) b.append("\n  where: ").append(trace(x));
+        note(log(this), b.toString());
+      }
+      write(seen, "" + top);
+    } catch (RuntimeException | IOException e) { note(log(this), "Could not read why the app stopped: " + e); }
+  }
+  private static String why(int r) {
+    switch (r) {
+      case 1: return "it exited by itself"; case 2: return "a signal ended it"; case 3: return "low memory"; case 4: return "a Java crash";
+      case 5: return "a native crash"; case 6: return "it stopped responding"; case 7: return "it failed to start"; case 8: return "a permission changed";
+      case 9: return "it used too many resources"; case 10: return "the user asked"; case 11: return "the user stopped it"; case 12: return "a dependency died";
+      case 13: return "other"; case 14: return "it was frozen"; case 15: return "the package was updated"; case 16: return "the package state changed";
+      default: return "reason " + r;
+    }
+  }
+  /* the readable words in a native crash report: library and function names */
+  private static String trace(android.app.ApplicationExitInfo x) {
+    StringBuilder out = new StringBuilder(); StringBuilder w = new StringBuilder();
+    try (InputStream in = x.getTraceInputStream()) {
+      if (in == null) return "no details";
+      byte[] buf = new byte[8192]; int total = 0;
+      for (int n; (n = in.read(buf)) > 0 && total < 400000 && out.length() < 2500; total += n)
+        for (int k = 0; k < n; k++) { int ch = buf[k] & 0xff;
+          if (ch >= 32 && ch < 127) w.append((char) ch);
+          else { if (w.length() >= 6 && (w.indexOf(".so") >= 0 || w.indexOf("_Z") >= 0 || w.indexOf("abort") >= 0 || w.indexOf("signal") >= 0 || w.indexOf("Abort") >= 0 || w.indexOf("FORTIFY") >= 0)) out.append(w).append(" | "); w.setLength(0); } }
+    } catch (IOException | RuntimeException e) { return "could not read: " + e; }
+    return out.length() == 0 ? "no details" : out.toString();
+  }
+
   private void hold() {
     awake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "growdouble:photos");
     awake.acquire();
@@ -80,37 +145,9 @@ public class ServerService extends Service {
     wifi.acquire();
   }
 
-  private void serve() {
-    File files = getFilesDir(), app = new File(files, "app"), libs = new File(files, "fflib"), log = log(this);
-    try {
-      if (log.length() > 1000000) log.delete();
-      note(log, "Starting GrowDouble on Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", " + Build.SUPPORTED_ABIS[0]);
-      String mark = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime + "";
-      File done = new File(files, "unpacked");
-      if (!mark.equals(read(done))) {
-        done.delete(); wipe(app); wipe(libs);
-        unzip("app.zip", app); unzip("fflib.zip", libs);
-        write(done, mark);
-      }
-      String nat = getApplicationInfo().nativeLibraryDir;
-      System.loadLibrary("c++_shared"); System.loadLibrary("node"); System.loadLibrary("growdouble");
-      int code = run(new String[] {"node", new File(app, "server.js").getPath()}, new String[] {
-          "HOME", files.getPath(), "TMPDIR", getCacheDir().getPath(), "GROWDOUBLE_DATA", new File(files, "growdouble-data").getPath(),
-          "GROWDOUBLE_HOST", "apk", "PORT", "" + PORT, "TZ", TimeZone.getDefault().getID(),
-          "FFMPEG", nat + "/libffmpeg.so", "LD_LIBRARY_PATH", libs.getPath()}, log.getPath());
-      note(log, "The server stopped with code " + code);
-    } catch (Throwable e) {
-      Log.e("GrowDouble", "The server could not start", e);
-      try (PrintWriter w = new PrintWriter(new FileOutputStream(log, true))) { w.println("The server could not start:"); e.printStackTrace(w); } catch (IOException ignored) { /* nothing more to do */ }
-    }
-    /* wait a little, then let Android start a fresh process */
-    try { Thread.sleep(10000); } catch (InterruptedException ignored) { /* carry on */ }
-    android.os.Process.killProcess(android.os.Process.myPid());
-  }
-
-  private void unzip(String asset, File to) throws IOException {
+  static void unzip(Context c, String asset, File to) throws IOException {
     String root = to.getCanonicalPath() + File.separator; byte[] buf = new byte[1 << 16];
-    try (ZipInputStream z = new ZipInputStream(getAssets().open(asset))) {
+    try (ZipInputStream z = new ZipInputStream(c.getAssets().open(asset))) {
       for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
         File f = new File(to, e.getName());
         if (!f.getCanonicalPath().startsWith(root)) throw new IOException("Unexpected file name " + e.getName());
@@ -120,9 +157,13 @@ public class ServerService extends Service {
       }
     }
   }
-  private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File c : l) wipe(c); f.delete(); }
-  private static void note(File log, String s) throws IOException { try (OutputStream o = new FileOutputStream(log, true)) { o.write((s + "\n").getBytes(StandardCharsets.UTF_8)); } }
-  private static void write(File f, String s) throws IOException { try (OutputStream o = new FileOutputStream(f)) { o.write(s.getBytes(StandardCharsets.UTF_8)); } }
+  static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File c : l) wipe(c); f.delete(); }
+  /** Adds a line to the log, with the date and time. Both processes write to it. */
+  static synchronized void note(File log, String s) {
+    String t = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+    try (OutputStream o = new FileOutputStream(log, true)) { o.write((t + "  " + s + "\n").getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { /* nothing more to do */ }
+  }
+  static void write(File f, String s) throws IOException { try (OutputStream o = new FileOutputStream(f)) { o.write(s.getBytes(StandardCharsets.UTF_8)); } }
   static String read(File f) {
     if (!f.exists()) return "";
     try (InputStream i = new FileInputStream(f)) {

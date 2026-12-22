@@ -1,7 +1,17 @@
 {
   "name": "GrowDouble",
-  "version": "2.7",
+  "version": "2.8",
   "history": [
+    {
+      "version": "2.8",
+      "date": "2026-12-22",
+      "changes": [
+        "The Android app's own copy of GrowDouble runs in a separate process, so if it stops, hygrometer listening carries on",
+        "The app only starts its own copy when no other copy (such as Termux) is running, and waits longer after each failed start",
+        "The app's log is dated and records why Android ended any of its processes",
+        "The 'stopped reporting' advice no longer names one phone brand"
+      ]
+    },
     {
       "version": "2.7",
       "date": "2026-12-22",
