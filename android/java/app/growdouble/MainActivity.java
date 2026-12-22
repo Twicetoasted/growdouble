@@ -52,8 +52,10 @@ import java.util.Collections;
 
 /** Shows GrowDouble's screens, which come from the server on this same phone. */
 public class MainActivity extends Activity {
-  private static final String HOME = "http://127.0.0.1:" + ServerService.PORT;
-  private static final int PICK = 7;
+  private static final String OWN = "http://127.0.0.1:" + ServerService.PORT, TERMUX = "http://127.0.0.1:8790";
+  /** The copy of GrowDouble shown: the one in Termux when it runs, since it has the records and cameras, or this app's own. */
+  private String home = OWN;
+  private static final int PICK = 7, BT_ASK = 8;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private WebView web;
   private LinearLayout wait;
@@ -92,7 +94,7 @@ public class MainActivity extends Activity {
     });
     web.setDownloadListener(new DownloadListener() {
       @Override public void onDownloadStart(final String url, String agent, final String how, final String type, long size) {
-        if (!url.startsWith(HOME + "/")) return;
+        if (!ours(url)) return;
         say("Saving…");
         new Thread(new Runnable() { @Override public void run() {
           try { HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); try (InputStream in = c.getInputStream()) { save(in, URLUtil.guessFileName(url, how, type), type); } finally { c.disconnect(); } }
@@ -103,7 +105,7 @@ public class MainActivity extends Activity {
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
   }
 
-  @Override protected void onStart() { super.onStart(); ServerService.start(this); if (!ready) look(); }
+  @Override protected void onStart() { super.onStart(); ServerService.start(this, ServerService.BT); if (!ready) look(); }
   @Override protected void onDestroy() { gone = true; web.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
   @Override protected void onActivityResult(int code, int result, Intent d) {
@@ -111,8 +113,10 @@ public class MainActivity extends Activity {
     picked.onReceiveValue(result == RESULT_OK && d != null && d.getData() != null ? new Uri[] {d.getData()} : null); picked = null;
   }
 
+  private static boolean ours(String u) { return u.startsWith(OWN + "/") || u.startsWith(TERMUX + "/") || u.equals(OWN) || u.equals(TERMUX); }
+
   private boolean other(Uri u) {
-    if ("http".equals(u.getScheme()) && "127.0.0.1".equals(u.getHost()) && u.getPort() == ServerService.PORT) return false;
+    if (ours(u.toString())) return false;
     if ("http".equals(u.getScheme()) || "https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (RuntimeException e) { say("No browser found"); }
     return true;
   }
@@ -125,16 +129,38 @@ public class MainActivity extends Activity {
     new Thread(new Runnable() { @Override public void run() {
       long t = System.currentTimeMillis();
       while (!gone) {
-        try {
-          HttpURLConnection c = (HttpURLConnection) new URL(HOME + "/about.json").openConnection(); c.setConnectTimeout(1500); c.setReadTimeout(4000);
-          int code = c.getResponseCode(); c.disconnect();
-          if (code == 200) { ui.post(new Runnable() { @Override public void run() { ready = true; if (gone) return; web.loadUrl(HOME + "/"); web.setVisibility(View.VISIBLE); wait.setVisibility(View.GONE); } }); return; }
-        } catch (IOException e) { /* not up yet */ }
+        for (final String at : new String[] {TERMUX, OWN}) {
+          if (!answers(at)) continue;
+          ui.post(new Runnable() { @Override public void run() {
+            ready = true; home = at; if (gone) return;
+            web.loadUrl(home + "/"); web.setVisibility(View.VISIBLE); wait.setVisibility(View.GONE);
+            if (at.equals(TERMUX)) say("Showing GrowDouble from Termux, with your records");
+          } });
+          return;
+        }
         if (System.currentTimeMillis() - t > 45000) { final String log = ServerService.read(ServerService.log(MainActivity.this)); ui.post(new Runnable() { @Override public void run() { words.setTextSize(13); words.setText("GrowDouble is taking longer than it should. It keeps trying. This is its log:\n\n" + log); copy.setVisibility(View.VISIBLE); } }); }
         try { Thread.sleep(700); } catch (InterruptedException e) { return; }
       }
     } }).start();
   }
+
+  /** True if a GrowDouble answers there. Another app could use the same number, so it checks the name too. */
+  private static boolean answers(String at) {
+    HttpURLConnection c = null;
+    try {
+      c = (HttpURLConnection) new URL(at + "/about.json").openConnection(); c.setConnectTimeout(1500); c.setReadTimeout(4000);
+      if (c.getResponseCode() != 200) return false;
+      try (InputStream in = c.getInputStream()) { byte[] b = new byte[400]; int n = in.read(b); return n > 0 && new String(b, 0, n, StandardCharsets.UTF_8).contains("\"GrowDouble\""); }
+    } catch (IOException e) { return false; }
+    finally { if (c != null) c.disconnect(); }
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] what, int[] got) {
+    if (code != BT_ASK) return;
+    if (Hygro.allowed(this)) { if ("off".equals(Hygro.state(this))) btSettings(); ServerService.start(this, ServerService.BT); }
+    else say("Without that permission, GrowDouble can't hear hygrometers. You can allow it later in Setup.");
+  }
+  private void btSettings() { try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (RuntimeException e) { say("Turn on Bluetooth in Android's settings."); } }
 
   private void say(final String s) { ui.post(new Runnable() { @Override public void run() { if (!gone) Toast.makeText(MainActivity.this, s, Toast.LENGTH_LONG).show(); } }); }
 
@@ -156,6 +182,16 @@ public class MainActivity extends Activity {
       ui.post(new Runnable() { @Override public void run() {
         try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
         catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (RuntimeException e2) { say("Open Android’s battery settings for GrowDouble and choose Unrestricted."); } }
+      } });
+    }
+    @JavascriptInterface public String bt() { return Hygro.state(MainActivity.this); }
+    @JavascriptInterface public void btAsk() {
+      ui.post(new Runnable() { @Override public void run() {
+        String s = Hygro.state(MainActivity.this);
+        if ("ask".equals(s)) requestPermissions(new String[] {Build.VERSION.SDK_INT >= 31 ? "android.permission.BLUETOOTH_SCAN" : Manifest.permission.ACCESS_FINE_LOCATION}, BT_ASK);
+        else if ("off".equals(s)) btSettings();
+        else if ("loc".equals(s)) try { startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (RuntimeException e) { say("Turn on Location in Android's settings."); }
+        ServerService.start(MainActivity.this, ServerService.BT);
       } });
     }
     @JavascriptInterface public String log() { return ServerService.read(ServerService.log(MainActivity.this)); }

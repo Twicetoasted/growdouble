@@ -1,7 +1,28 @@
 {
   "name": "GrowDouble",
-  "version": "2.3",
+  "version": "2.5",
   "history": [
+    {
+      "version": "2.5",
+      "date": "2026-12-21",
+      "changes": [
+        "Humidifiers for any grow area, inside or outside with a hose, drawn in 3D. Sized for the AC Infinity CLOUDFORGE T3",
+        "Climate targets for each stage, with suggested humidifier and heater settings",
+        "Climate advice in Care: dry or humid air, cold nights, mold risk, and hygrometers that stop reporting",
+        "Leaf color and climate on the same dates, on the climate page and the camera page",
+        "Color warnings mention the climate when it may be part of the cause",
+        "Hygrometers can be placed in one chamber of a cabinet, corrected, and their readings downloaded"
+      ]
+    },
+    {
+      "version": "2.4",
+      "date": "2026-12-21",
+      "changes": [
+        "Bluetooth hygrometers: the Android app hears a VIVOSUN AeroLab THB1S and adds temperature, humidity and VPD to each grow area, with day, week and month charts",
+        "The Android app passes readings to GrowDouble in Termux too, and opens that copy when it is running",
+        "A choice of °F or °C for temperatures"
+      ]
+    },
     {
       "version": "2.3",
       "date": "2026-12-21",

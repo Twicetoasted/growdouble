@@ -33,3 +33,13 @@ test('an L-shaped room keeps its systems out of the missing corner', () => {
   const g = G.normalize({areas: [{kind: 'room', w: 144, d: 120, h: 96, notch: {corner: 'br', w: 48, d: 40}, systems: [{type: 'tank', x: 70, z: -60}]}]}), s = g.areas[0].systems[0], n = G.gone(g.areas[0]);
   assert(Math.abs(s.x - n.x) >= (s.w + n.w) / 2 - .1 || Math.abs(s.z - n.z) >= (s.d + n.d) / 2 - .1); assert.strictEqual(G.outline(g.areas[0]).length, 6);
 });
+
+test('humidifiers: defaults, limits, and the places a hygrometer can be', () => {
+  const G = require('../lib/garden.js');
+  const g = G.normalize({areas: [{kind: 'tent', name: 'Tent', w: 48, d: 24, h: 72, humidifiers: [{}, {inside: 'true', wall: 'back', vpd: 'false'}, {}, {}, {}]}, {kind: 'cabinet', name: 'Locker', w: 15, d: 24, h: 66, chambers: [{name: 'Top', h: 16}, {name: 'Bottom', h: 46}]}]});
+  const m = g.areas[0].humidifiers; assert.strictEqual(m.length, 4);
+  assert.deepStrictEqual([m[0].name, m[0].inside, m[0].wall, m[0].w, m[0].h, m[0].vpd, m[0].gap], ['Humidifier', false, 'left', 8.22, 15.15, true, 6]);
+  assert.deepStrictEqual([m[1].name, m[1].inside, m[1].wall, m[1].vpd, m[1].gap], ['Humidifier 2', true, 'back', false, 1]);
+  assert.deepStrictEqual(g.areas[1].humidifiers, []);
+  assert.deepStrictEqual(G.spaces(g).map(s => s.name), ['Tent', 'Locker', 'Locker, Top', 'Locker, Bottom']);
+});

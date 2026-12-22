@@ -38,10 +38,12 @@ const conf = Object.assign({interval: 60, keepDays: 60, lan: false, pass: null, 
 const saveConf = () => writeJson(F.conf, conf);
 
 /* the garden: which grow areas there are, and every growing system in them with its number of sites */
-let garden, SITES, PLACES, WORDS;
+let garden, SITES, PLACES, WORDS, HOMES;
 function regarden() {
   garden = Garden.normalize(docs['settings/garden']); const l = Garden.systems(garden), by = f => Object.fromEntries(l.map(s => [s.id, f(s)]));
   SITES = by(s => s.sites.length); PLACES = by(s => s.place); WORDS = by(s => s.word);
+  /* where each system's air is measured: its chamber if the cabinet has more than one, otherwise its area */
+  const area = Object.fromEntries(garden.areas.map(a => [a.id, a])); HOMES = by(s => { const a = area[s.unit]; return a.kind === 'cabinet' && a.chambers.length > 1 ? a.id + '/' + a.chambers[s.lvl].id : a.id; });
 }
 regarden();
 let cams = readJson(F.cams, []);
@@ -93,7 +95,7 @@ const placeOf = c => { if (SITES[c.place]) return c.place; const n = {}; for (co
   const t = c.name.toLowerCase(); return Object.keys(PLACES).find(k => t.includes(PLACES[k].toLowerCase())) || ''; };
 function publish(c) {
   const h = history(c), ok = h.filter(r => r.status === 'ok').pop() || null, last = h[h.length - 1] || null;
-  setDoc('cams/' + c.id, {name: c.name, place: placeOf(c), auto: !!c.auto, ready: !!(c.user || !/^rtsp/i.test(c.url)), boxes: c.zones.length, zones: c.zones.map(z => ({id: z.id, res: z.res, n: z.n, x: z.x, y: z.y, w: z.w, h: z.h, marks: (z.marks || []).length})),
+  setDoc('cams/' + c.id, {name: c.name, place: placeOf(c), on: c.on, off: c.off, auto: !!c.auto, ready: !!(c.user || !/^rtsp/i.test(c.url)), boxes: c.zones.length, zones: c.zones.map(z => ({id: z.id, res: z.res, n: z.n, x: z.x, y: z.y, w: z.w, h: z.h, marks: (z.marks || []).length})),
     next: nextFor(c), drive: driveState(c),
     ok: ok && {ts: ok.ts, file: ok.file, zones: ok.zones}, last: last && {ts: last.ts, status: last.status, note: last.note || ''}});
 }
@@ -340,6 +342,48 @@ function edit(c, b) {
   }
 }
 
+/* ───────── hygrometers. The Android app hears them over Bluetooth and sends a reading about once a minute.
+   Anything else on this phone or (with the passcode) on the Wi-Fi can send them the same way. ───────── */
+const SENS = path.join(DATA, 'sensors'); fs.mkdirSync(SENS, {recursive: true, mode: 0o700});
+conf.sensors = conf.sensors && typeof conf.sensors === 'object' ? conf.sensors : {};
+const sid = s => String(s || '').toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 12);
+const macOf = id => id.match(/../g).join(':');
+const vpdOf = (t, h) => Math.round(0.61078 * Math.pow(10, 7.5 * t / (237.3 + t)) * (1 - h / 100) * 100) / 100;
+const fin = (v, lo, hi) => { if (v === null || v === undefined || v === '') return null; v = +v; return Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10) / 10 : null; };
+const lastSaved = {};
+function sensorDoc(id) {
+  const c = conf.sensors[id] || {}, l = (docs['sensor/' + id] || {}).last || null;
+  return {id, mac: macOf(id), name: c.name || 'Hygrometer ' + id.slice(-4), main: c.main || '', ext: c.ext || '', fix: c.fix || {t: 0, h: 0, t2: 0, h2: 0}, last: l};
+}
+function hear(b) {
+  const id = sid(b.id), t = fin(b.t, -40, 85), h = fin(b.h, 0, 100); if (id.length !== 12) throw new Bad('That reading has no device address.');
+  if (t === null || h === null) throw new Bad('That reading is out of range.');
+  /* a correction set in Setup, from checking it next to another hygrometer */
+  const fx = (conf.sensors[id] || {}).fix || {}, adj = (v, d, lo, hi) => v === null ? null : Math.round(Math.max(lo, Math.min(hi, v + (+d || 0))) * 10) / 10;
+  const T1 = adj(t, fx.t, -40, 85), H1 = adj(h, fx.h, 0, 100), t2 = adj(fin(b.t2, -40, 85), fx.t2, -40, 85), h2 = adj(fin(b.h2, 0, 100), fx.h2, 0, 100), r = {at: Date.now(), t: T1, h: H1, vpd: vpdOf(T1, H1)};
+  if (t2 !== null && h2 !== null) Object.assign(r, {t2, h2, vpd2: vpdOf(t2, h2)});
+  const rssi = fin(b.rssi, -130, 20), mv = fin(b.mv, 0, 10000); if (rssi !== null) r.rssi = rssi; if (mv !== null) r.mv = mv;
+  if (!conf.sensors[id]) { conf.sensors[id] = {}; saveConf(); }
+  /* one line a minute is plenty, even if two copies of the app both pass the same reading on */
+  if (!(r.at - (lastSaved[id] || 0) < 50e3)) { lastSaved[id] = r.at; const d = path.join(SENS, id); fs.mkdirSync(d, {recursive: true}); fs.appendFileSync(path.join(d, dayOf(new Date(r.at)) + '.jsonl'), JSON.stringify(r) + '\n'); }
+  const doc = {...sensorDoc(id), last: r}; docs['sensor/' + id] = doc; tell('sensor/' + id, doc); return {ok: 1};
+}
+/* after a restart, show each hygrometer with its last saved reading straight away */
+for (const id of Object.keys(conf.sensors)) {
+  let last = null; try { const f = fs.readdirSync(path.join(SENS, id)).filter(n => n.endsWith('.jsonl')).sort().pop(); if (f) { const l = fs.readFileSync(path.join(SENS, id, f), 'utf8').trim().split('\n').pop(); last = JSON.parse(l); } } catch { /* nothing saved yet */ }
+  docs['sensor/' + id] = {...sensorDoc(id), last};
+}
+/* readings for a chart, averaged into at most 360 points */
+function climate(id, days) {
+  const end = Date.now(), start = end - days * DAY, out = [];
+  for (let t = start - DAY; t <= end + DAY; t += DAY) { let s = ''; try { s = fs.readFileSync(path.join(SENS, id, dayOf(new Date(t)) + '.jsonl'), 'utf8'); } catch { continue; }
+    for (const l of s.split('\n')) { if (!l) continue; try { const r = JSON.parse(l); if (r.at >= start && r.at <= end) out.push(r); } catch { /* a half-written line */ } } }
+  out.sort((a, b) => a.at - b.at); const step = (end - start) / 360, keys = ['t', 'h', 'vpd', 't2', 'h2', 'vpd2'], pts = [];
+  for (let i = 0, j = 0; i < 360; i++) { const b = out.filter((r, k) => k >= j && r.at < start + (i + 1) * step); j += b.length; if (!b.length) continue;
+    const p = {at: Math.round(b.reduce((n, r) => n + r.at, 0) / b.length)}; for (const k of keys) { const v = b.filter(r => r[k] != null); if (v.length) p[k] = Math.round(v.reduce((n, r) => n + r[k], 0) / v.length * 100) / 100; } pts.push(p); }
+  return pts;
+}
+
 /* take in a changed garden. Plants and camera boxes refer to its systems, so nothing with plants in it can disappear. */
 function setGarden(raw) {
   const g = Garden.normalize(raw), l = Object.fromEntries(Garden.systems(g).map(s => [s.id, s]));
@@ -377,11 +421,28 @@ async function api(req, res, u, me) {
     const was = docs[k]; setDoc(k, v); if (moved && (!was || was.res !== v.res || was.site !== v.site || was.status !== v.status)) { refresh(); saveDocs(); } return send(res, {ok: 1});
   }
   if (p === '/api/garden' && req.method === 'POST') return send(res, setGarden(await body(req)));
+  if (p === '/api/sensor' && req.method === 'POST') return send(res, hear(await body(req, 4e3)));
+  if ((m = /^\/api\/sensors\/([0-9A-F]{12})(?:\/(history|csv))?$/.exec(p))) {
+    const id = m[1]; if (!conf.sensors[id]) throw new Bad('No hygrometer with that address.', 404);
+    if (m[2] === 'history' && !write) return send(res, climate(id, Math.max(1, Math.min(90, +u.searchParams.get('days') || 1))));
+    if (m[2] === 'csv' && !write) { const days = Math.max(1, Math.min(365, +u.searchParams.get('days') || 30)), end = Date.now(), from = end - days * DAY, l = ['Time,Temperature (°C),Humidity (%),VPD (kPa),Probe temperature (°C),Probe humidity (%),Probe VPD (kPa)'];
+      for (let t = from - DAY; t <= end + DAY; t += DAY) { let s = ''; try { s = fs.readFileSync(path.join(SENS, id, dayOf(new Date(t)) + '.jsonl'), 'utf8'); } catch { continue; }
+        for (const x of s.split('\n')) { try { const r = JSON.parse(x); if (r.at >= from) l.push([stampOf(new Date(r.at)).replace('T', ' '), r.t, r.h, r.vpd, r.t2 ?? '', r.h2 ?? '', r.vpd2 ?? ''].join(',')); } catch { /* blank or half-written */ } } }
+      res.writeHead(200, {'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${(conf.sensors[id].name || 'hygrometer').replace(/[^\w -]/g, '')} climate.csv"`, 'cache-control': 'no-store'}); return res.end('\ufeff' + l.join('\r\n')); }
+    if (!m[2] && req.method === 'DELETE') { delete conf.sensors[id]; saveConf(); setDoc('sensor/' + id, null); fs.rmSync(path.join(SENS, id), {recursive: true, force: true}); return send(res, {ok: 1}); }
+    if (!m[2] && req.method === 'POST') {
+      const b = await body(req), c = conf.sensors[id], ids = new Set(Garden.spaces(garden).map(s => s.key));
+      if ('name' in b) c.name = String(b.name).replace(/\s+/g, ' ').trim().slice(0, 40);
+      for (const k of ['main', 'ext']) if (k in b) c[k] = ids.has(b[k]) ? b[k] : '';
+      if (b.fix && typeof b.fix === 'object') { const f = c.fix || {}; for (const [k, lim] of [['t', 5], ['h', 15], ['t2', 5], ['h2', 15]]) if (k in b.fix) { const v = +b.fix[k]; f[k] = Number.isFinite(v) ? Math.round(Math.max(-lim, Math.min(lim, v)) * 10) / 10 : 0; } c.fix = f; }
+      saveConf(); setDoc('sensor/' + id, sensorDoc(id)); return send(res, {ok: 1});
+    }
+  }
   if (p === '/api/restore' && req.method === 'POST') { if (!local(req.socket.remoteAddress)) throw new Bad('Bring in a backup on the phone that runs GrowDouble.', 403); return send(res, restore(await body(req, 2e7))); }
   if (p === '/api/setup' && !write) {
     let nets = {}; try { nets = os.networkInterfaces(); } catch { /* some phones don't allow it */ }
     const ips = Object.values(nets).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
-    return send(res, {cams: cams.map(brief), interval: conf.interval, keepDays: conf.keepDays, lan: conf.lan, hasPass: !!conf.pass, drive: {...drive.found, on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER}, onPhone: local(req.socket.remoteAddress), links: ips.map(i => `http://${i}:${PORT}`), next, version: VERSION, host: HOST, sites: SITES, places: PLACES, words: WORDS});
+    return send(res, {cams: cams.map(brief), interval: conf.interval, keepDays: conf.keepDays, lan: conf.lan, hasPass: !!conf.pass, drive: {...drive.found, on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER}, onPhone: local(req.socket.remoteAddress), links: ips.map(i => `http://${i}:${PORT}`), next, version: VERSION, host: HOST, sites: SITES, places: PLACES, words: WORDS, homes: HOMES});
   }
   if (p === '/api/settings' && req.method === 'POST') {
     const b = await body(req);
@@ -439,7 +500,7 @@ const handler = (req, res) => {
   if (me < 1) { if (me) { res.writeHead(401, {'www-authenticate': 'Basic realm="GrowDouble", charset="UTF-8"'}); return res.end('Passcode needed. Any user name works.'); } res.writeHead(403); return res.end('Not allowed'); }
   let u; try { u = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   if (u.pathname.startsWith('/api/')) return void api(req, res, u).catch(e => { if (!(e instanceof Bad)) log('Problem:', e.stack); if (!res.headersSent) send(res, {error: e instanceof Bad ? e.message : 'Something went wrong. ' + (HOST === 'apk' ? 'Open the app’s log for details.' : 'The window GrowDouble runs in has the details.')}, e.code > 99 && e.code < 600 ? e.code : 500); });
-  if (u.pathname === '/analyze.js' || u.pathname === '/garden.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
+  if (u.pathname === '/analyze.js' || u.pathname === '/garden.js' || u.pathname === '/climate.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
   const f = PAGES[u.pathname]; if (!f) { res.writeHead(404); return res.end('Not found'); }
   const boot = () => JSON.stringify({garden, layout: docs['settings/layout'] || {}, fresh: !docs['settings/garden'], host: HOST, onPhone: local(req.socket.remoteAddress)}).replace(/</g, '\\u003c');
   if (f.endsWith('.html')) return fs.readFile(path.join(HERE, 'public', f), 'utf8', (e, s) => { if (e) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, {'content-type': TYPES['.html'], 'cache-control': 'no-cache'}); res.end(s.replaceAll('{{version}}', VERSION).replace('{{boot}}', boot)); });

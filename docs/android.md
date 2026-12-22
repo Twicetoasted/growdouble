@@ -14,6 +14,7 @@ It needs a 64-bit ARM phone with Android 7 or later.
 ## Good to know
 
 - Its data is separate from the Termux version, and it uses number 8791 instead of 8790, so both can run on one phone.
+- When GrowDouble is running in Termux, the app opens that copy instead, with your records, and passes it hygrometer readings. See [Hygrometers](hygrometers.md).
 - To move your records over, use Download a backup and Bring in a backup in the Setup tab. Photos and cameras don't move.
 - Uninstalling the app deletes its records and photos. Download a backup first.
 - Google Drive copies aren't in the app yet.
@@ -36,4 +37,4 @@ With the Android SDK, NDK and Java installed: `bash android/fetch.sh`, then `bas
 
 ## How it works
 
-`ServerService` is a foreground service in its own process. It unpacks the app's files, loads Node as a library and runs `server.js`. Photos are taken by ffmpeg, which is packed as a native program. `MainActivity` is a web view that opens the server on the same phone and nothing else.
+`ServerService` is a foreground service in its own process. It unpacks the app's files, loads Node as a library and runs `server.js`. Photos are taken by ffmpeg, which is packed as a native program. `MainActivity` is a web view that opens the server on the same phone and nothing else. `Hygro` listens for hygrometer broadcasts and posts them to `/api/sensor` on both 8791 and 8790.

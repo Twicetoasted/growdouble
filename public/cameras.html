@@ -27,7 +27,7 @@ label{display:block;font-size:14px;color:var(--soft);margin:0 0 10px;flex:1 1 13
 input,select{display:block;width:100%;min-height:44px;padding:0 10px;font-size:16px;border:1.5px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);margin-top:2px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}details{margin:6px 0}summary::before{content:"▸";margin-right:8px}details[open] summary::before{content:"▾"}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 #stat{margin:0 0 4px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:15px}#stat dt{color:var(--soft)}#stat dd{margin:0;overflow-wrap:anywhere}#stat a{color:inherit;font-weight:600}#stat .okay{font-weight:600}
-:root{--c-yellow:light-dark(#c08a00,#c98f00);--c-brown:light-dark(#8a4b22,#a0522d);--c-purple:light-dark(#8e4bb0,#a66bd0);--c-green:light-dark(#2f7d2e,#6cae4c);--c-low:light-dark(#704a00,#8a6414);--c-mid:light-dark(#a87400,#bb8a1e);--c-top:light-dark(#cf9c1c,#ecc25a);--c-ht:light-dark(#1c7f9c,#4fb3cf)}
+:root{--c-yellow:light-dark(#c08a00,#c98f00);--c-brown:light-dark(#8a4b22,#a0522d);--c-purple:light-dark(#8e4bb0,#a66bd0);--c-green:light-dark(#2f7d2e,#6cae4c);--c-low:light-dark(#704a00,#8a6414);--c-mid:light-dark(#a87400,#bb8a1e);--c-top:light-dark(#cf9c1c,#ecc25a);--c-ht:light-dark(#1c7f9c,#4fb3cf);--c-air:light-dark(#2b6f8f,#79c2e6)}
 .fig{margin:0 0 18px}.fig h3{font-size:15px;margin:0 0 4px;font-weight:700}.fig svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}.key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin:4px 0 0}.key i{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}.key b{font-variant-numeric:tabular-nums}
 #cTable div{overflow-x:auto;max-height:320px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:600}pre.cmd{background:var(--line);border-radius:6px;padding:10px;margin:6px 0;font-size:14px;user-select:all}
 #lapseNow progress{width:100%;height:12px;accent-color:var(--hot)}#lapseOut video,#lapseOut img{display:block;width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:8px;margin-top:10px}
@@ -64,6 +64,7 @@ input,select{display:block;width:100%;min-height:44px;padding:0 10px;font-size:1
   <section id="colorPart"><h2>Color over time</h2>
    <label>Show<select id="cFor"></select></label>
    <div class="row" id="cDays"></div>
+   <div class="row"><button id="cAir" hidden aria-pressed="false">Add climate</button></div>
    <p class="s" id="cAt" aria-live="polite"></p><div id="charts"></div>
    <details id="cTable"><summary>Show as a table</summary><div></div></details></section>
   <section id="boxPart"><h2>Plant boxes</h2><p class="s">One box for each cup or pot the camera can see. Readings from a box go to the plant there.</p><div id="boxes"></div><div class="row"><button id="addBox">Add a box</button></div><div id="box"></div></section>

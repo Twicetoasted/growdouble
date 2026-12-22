@@ -9,6 +9,13 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+  <!-- Bluetooth, only to hear hygrometer broadcasts. Android 12 and later ask for "Nearby devices";
+       older versions can only scan with the Location permission. GrowDouble never works out where the phone is. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
+  <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
   <!-- allowBackup is off, so camera logins are never copied to a cloud backup. The app talks plain http only to itself on this phone. -->
   <application android:label="GrowDouble" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="false"
       android:extractNativeLibs="true" android:usesCleartextTraffic="true" android:hardwareAccelerated="true">
@@ -17,7 +24,7 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <service android:name=".ServerService" android:process=":server" android:exported="false" android:foregroundServiceType="specialUse">
-      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Takes plant photos from the user's own Wi-Fi cameras on a schedule and serves the app's screens"/>
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Takes plant photos from the user's own Wi-Fi cameras on a schedule, listens for the user's Bluetooth hygrometers, and serves the app's screens"/>
     </service>
     <receiver android:name=".BootReceiver" android:exported="false">
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>

@@ -95,7 +95,10 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 .ask{display:flex;gap:12px;align-items:flex-start;padding:10px 0}.ask p{margin:2px 0 6px;font-size:15px}.ask>div:last-child{flex:1}.ask .row{margin:4px 0 0}.snip{flex:none;border-radius:6px;background-repeat:no-repeat;background-color:var(--line)}
 .view{display:flex;gap:12px;align-items:flex-start;padding:6px 0 10px}.view p{margin:0 0 4px;font-size:15px}.view>div{flex:1}.view a{color:inherit}.views.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.views.two .view{display:block}.views.two .view>a{display:block;margin-bottom:6px}.snip.none{display:grid;place-items:center;color:var(--soft);font-size:14px}
 .shot{position:relative;border-radius:6px;overflow:hidden}.shot img{display:block;width:100%}.shot i{position:absolute;border:2px solid #fff;border-radius:3px;box-shadow:0 0 0 1px #0008}.shot span{position:absolute;left:0;top:0;background:#fff;color:#151a0d;font:700 12px/1.3 Archivo,sans-serif;padding:0 4px}
-#foot .note{margin-bottom:12px}.sh{font-size:21px;line-height:1.15;font-weight:780;font-stretch:108%;margin:14px 0 4px}.sec{padding:2px 0 8px;border-top:1.5px solid var(--line)}
+#foot .note{margin-bottom:12px}.air{display:inline-flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;margin:-2px 0 10px;padding:4px 12px;min-height:38px;border-radius:19px;text-align:left}.air span{font-weight:500}.air.old{opacity:.65}.air em{font-style:normal;font-weight:700;color:var(--hot)}.tgt{border:1px solid var(--line);border-radius:12px;padding:4px 14px 6px;margin:12px 0}.tgt h3{margin:10px 0 4px}.tgt p{margin:4px 0 8px}.okay{color:light-dark(#2f7d2e,#8ccf6b)}
+:root{--c-line:light-dark(#2b6f8f,#79c2e6);--c-green:light-dark(#2f7d2e,#6cae4c);--c-yellow:light-dark(#c08a00,#c98f00);--c-brown:light-dark(#8a4b22,#a0522d)}.clim .band{fill:light-dark(#2f7d2e,#8ccf6b);opacity:.14}.clim .rd .k{display:inline-flex;align-items:center;gap:4px;margin-right:10px}.clim .rd i{width:10px;height:10px;border-radius:3px;display:inline-block}a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;font-weight:600;font-size:15px;text-decoration:none;color:inherit}
+.clim{margin:12px 0 4px}.clim figcaption{font-weight:700;margin-bottom:2px}.clim svg{display:block;width:100%;height:auto;touch-action:pan-y}.clim text{font-size:11px;fill:var(--soft)}.clim .gl{stroke:var(--line);stroke-width:1}.clim .ln{fill:none;stroke:light-dark(#2f7d2e,#8ccf6b);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.clim .cr{stroke:var(--soft);stroke-width:1}.clim .dt{fill:light-dark(#2f7d2e,#8ccf6b);stroke:var(--panel);stroke-width:2}.clim .rd{min-height:1.4em;margin:2px 0 0;font-size:14px}
+.sh{font-size:21px;line-height:1.15;font-weight:780;font-stretch:108%;margin:14px 0 4px}.sec{padding:2px 0 8px;border-top:1.5px solid var(--line)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 12px}.seg button{padding:0 6px}
 .plan{display:block;width:100%;max-height:300px;margin:4px 0 2px;touch-action:pan-y}.plan .fl{fill:light-dark(#e4ebc9,#2a351b);stroke:var(--ink);stroke-linejoin:miter}.plan .sy{fill:light-dark(#fff,#3b4a28);stroke:var(--ink);cursor:move;touch-action:none}.plan .sy.on{stroke:var(--hot)}.plan circle{fill:light-dark(#2f7d2e,#8ccf6b);pointer-events:none}.plan .li{fill:none;stroke:light-dark(#c08a00,#f2c230);pointer-events:none}.plan .dr{stroke:var(--panel)}.plan text{fill:var(--soft);font-weight:600}
 .sysb{border:1.5px solid var(--line);border-radius:6px;padding:2px 12px 12px;margin:0 0 10px}.sysb>.line{border:0}.f input[type=range]{padding:0;border:0;accent-color:var(--hot)}
@@ -110,6 +113,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <div id="setup" hidden><div id="units"></div>
   <div id="foot"><p class="note">Press Arrange under the 3D view to drag areas around the floor.</p><div class="row"><button id="reset">Line the areas up again</button></div></div>
   <section class="sec"><h2 class="sh">Setup guide</h2><p class="note">Areas, plants, cameras, photo times, Wi-Fi and Google Drive, one step at a time.</p><div class="row"><button id="b-guide">Open the setup guide</button></div></section>
+  <section class="sec"><h2 class="sh">Hygrometers</h2><div id="sens"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
   
   <section id="about"><h2>About</h2><p class="v">GrowDouble {{version}}</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
@@ -118,6 +122,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 
 <script>window.GH={{boot}}</script>
 <script src="/garden.js"></script>
+<script src="/climate.js"></script>
 <script src="/shim.js"></script>
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/OrbitControls.js"></script>
@@ -138,7 +143,7 @@ function adopt(g){
  /* anything without a place yet stands to the right of the rest */
  let edge=Math.max(...UNITS.filter(u=>u.x!==null).map(u=>u.x+footW(u)/2),-Infinity);
  /* room the side needs for an open door and for heaters standing outside it */
- const swing=(u,wall)=>(u.kind==='room'&&u.area.door.wall===wall?u.area.door.w+8:u.kind==='cabinet'&&wall==='left'?u.w:0)+Math.max(0,...u.area.heaters.filter(q=>q.wall===wall&&!q.inside).map(q=>q.gap+q.d+6));let last=UNITS.filter(u=>u.x!==null).sort((a,b)=>b.x+footW(b)/2-a.x-footW(a)/2)[0];
+ const swing=(u,wall)=>(u.kind==='room'&&u.area.door.wall===wall?u.area.door.w+8:u.kind==='cabinet'&&wall==='left'?u.w:0)+Math.max(0,...[...u.area.heaters,...u.area.humidifiers].filter(q=>q.wall===wall&&!q.inside).map(q=>q.gap+q.d+6));let last=UNITS.filter(u=>u.x!==null).sort((a,b)=>b.x+footW(b)/2-a.x-footW(a)/2)[0];
  for(const u of UNITS)if(u.x===null){u.x=last?Math.round(edge+Math.max(u.kind==='room'||last.kind==='room'?26:16,swing(last,'right')+swing(u,'left')+4)+footW(u)/2):0;edge=u.x+footW(u)/2;last=u}
  RES=GD.systems(g).map(s=>({...s,W:s.w,D:s.d,sites:s.sites.map(q=>({...q,wx:q.x,wz:q.z}))}));
  sel=sel&&UNITS.find(u=>u.id===sel.id)||null;G&&G.rebuild()}
@@ -154,9 +159,9 @@ const zones=u=>GD.zones(u.area),KNAME=k=>GD.KINDS[k].name;
 const lightSays=(z,un)=>z.light.type==='none'?'No light':`${z.light.cols*z.light.rows>1?z.light.cols*z.light.rows+' ':''}${{panel:'LED panel',bars:'LED bar'}[z.light.type]}${z.light.cols*z.light.rows>1?'s':''}, ${GD.sayLen(z.light.y,un)} above the floor`;
 function panel(){
  const f=document.activeElement&&document.activeElement.id;
- $('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
+ setTimeout(fillSens);$('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
  <div class="row"><button class="go" id="x-edit">Change this ${KNAME(u.kind).toLowerCase()}</button>${u.kind==='room'&&u.area.door.wall==='none'?'':`<button id="x-door" aria-pressed="${u.open}">${u.open?'Close':'Open'} door</button>`}${u.kind==='room'?'':`<button id="x-ray" aria-pressed="${u.xray}">See through</button>`}<button id="x-light" aria-pressed="${u.light}">Lights</button><button id="x-turn">Turn 90°</button></div>
- ${zones(u).map((z,zi)=>`<div class="zone"><button class="in" id="x-z${zi}" aria-label="Look inside: ${esc(z.name)}">Look inside</button><h3>${esc(u.kind==='cabinet'?z.name:'Inside')}</h3><p>${GD.sayLen(z.w,un)} × ${GD.sayLen(z.d,un)} floor, ${GD.sayLen(z.h,un)} high</p><p class="s">${lightSays(z,un)}</p>${z.systems.map(s=>`<p class="it">${esc(s.name)}, ${plural(s.cols*s.rows,'plant')} max</p>`).join('')||'<p class="s">No growing system yet</p>'}</div>`).join('')}${u.area.heaters.map(q=>`<div class="zone"><h3>${esc(q.name)}</h3><p class="s">${q.inside?'Inside':'Outside, hose through a port'}, ${q.wall} side</p></div>`).join('')}</div>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button data-n="tent">Add a tent</button><button data-n="cabinet">Add a cabinet</button><button data-n="room">Add a room</button></div>`;
+ ${zones(u).map((z,zi)=>`<div class="zone"><button class="in" id="x-z${zi}" aria-label="Look inside: ${esc(z.name)}">Look inside</button><h3>${esc(u.kind==='cabinet'?z.name:'Inside')}</h3><p>${GD.sayLen(z.w,un)} × ${GD.sayLen(z.d,un)} floor, ${GD.sayLen(z.h,un)} high</p><p class="s">${lightSays(z,un)}</p>${z.systems.map(s=>`<p class="it">${esc(s.name)}, ${plural(s.cols*s.rows,'plant')} max</p>`).join('')||'<p class="s">No growing system yet</p>'}</div>`).join('')}${[...u.area.heaters,...u.area.humidifiers].map(q=>`<div class="zone"><h3>${esc(q.name)}</h3><p class="s">${u.area.humidifiers.includes(q)?'Humidifier, ':''}${q.inside?'inside':'outside, hose through a port'}, ${q.wall} side</p></div>`).join('')}</div>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button data-n="tent">Add a tent</button><button data-n="cabinet">Add a cabinet</button><button data-n="room">Add a room</button></div>`;
  $('all').setAttribute('aria-pressed',!sel);
  for(const v of['angle','front','top','up','down'])$('v-'+v).setAttribute('aria-pressed',view===v);
  const open=!!UNITS.length&&UNITS.every(u=>u.open);$('b-doors').setAttribute('aria-pressed',open);$('b-doors').textContent=open?'Doors open':'Open doors';
@@ -243,6 +248,7 @@ async function connect(){
  const plain=s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
  db.collection('cam').onSnapshot(s=>{seen=plain(s);render()});
  db.collection('cams').onSnapshot(s=>{cams=plain(s);render()});
+ db.collection('sensor').onSnapshot(s=>{sens=plain(s);const a=document.activeElement;if(!(a&&a.closest&&a.closest('#sens,#work .sysb'))){fillSens();pull24();if(page.k==='climate'||page.k==='home'||tab==='care'||page.k==='guide'&&guide&&guide.step===9)render()}});
  db.collection('suggest').onSnapshot(s=>{suggest=merge('suggest',s,x=>copy(x)||{});render()});
  const lay=()=>JSON.stringify(UNITS.map(u=>LAY.map(k=>u[k])));
  db.doc('settings/layout').onSnapshot(s=>{if(!s.exists||'settings/layout'in queue||busy['settings/layout'])return;spot=s.data();const was=lay();for(const u of UNITS)for(const k of LAY)if(spot[u.id]&&Number.isFinite(spot[u.id][k]))u[k]=spot[u.id][k];if(was!==lay()){G&&G.rebuild();panel();G&&G.fly()}},()=>{});
@@ -281,10 +287,11 @@ const water=r=>{const c=care[r.id]||{log:[]},every=+c.every||7,w=c.log.filter(e=
  const a=r.soil?['Watered','next']:['Water changed','next'];if(!w)return{every,due:false,text:r.soil?'No watering logged':'No water change logged'};const n=between(w,today()),left=every-n;
  return{every,due:used&&left<=0,text:`${a[0]} ${n?plural(n,'day')+' ago':'today'}${left>0?`, next in ${plural(left,'day')}`:left===0?', due today':`, ${plural(-left,'day')} overdue`}`}};
 function todo(){const o=[];for(const r of RES)if(water(r).due)o.push({t:`${r.place}: ${r.soil?'water the plants':'change the water'}`,s:water(r).text,a:'care',v:r.id});
- for(const[id,p]of mine()){const c=seen[id];if(c&&!c.shared)for(const w of c.warn||[])o.push({t:`${p.name}: ${w.t.toLowerCase()}`,s:w.d,a:'plant',v:id});if(p.flag)o.push({t:p.name,s:`Marked for attention, ${where(p)}`,a:'plant',v:id});
+ for(const[id,p]of mine()){const c=seen[id];if(c&&!c.shared)for(const w of c.warn||[])o.push({t:`${p.name}: ${w.t.toLowerCase()}`,s:warnWith(p,w),a:'plant',v:id});if(p.flag)o.push({t:p.name,s:`Marked for attention, ${where(p)}`,a:'plant',v:id});
 }
  for(const r of RES.filter(r=>r.type==='cloner')){const l=mine().filter(([,p])=>p.res===r.id&&p.stage==='clone').map(([id,p])=>{const j=journey(p);return[id,j.length?j[j.length-1].days:0]}).filter(x=>x[1]>=14);
   if(l.length)o.push({t:`${r.place}: ${plural(l.length,'clone')} at 14 days or more`,s:`Longest ${plural(Math.max(...l.map(x=>x[1])),'day')}. Check for roots, then tap to select and move them.`,a:'ready',v:l.map(x=>x[0]).join(' ')})}
+ for(const k of climKeys()){const R=judge(k);if(R&&R.I.pl.length)for(const x of R.notes)o.push({t:`${R.I.sp.name}: ${x.t.toLowerCase()}`,s:x.d,a:'climate',v:k})}
  return o}
 
 /* ── what the cameras add ── */
@@ -315,7 +322,7 @@ function camCard(id){const p=plants[id],s=seen[id]||{},vs=s.views||(s.cam?[s]:[]
  const px=l.length>1?Math.min(190,Math.floor((($('work').clientWidth||358)-12)/2)):130;
  const one=({cid,c,v,z})=>{const f=v?v.file:c.ok&&c.ok.file,m=v&&v.m,t=v?v.ts:c.ok&&c.ok.ts;
   return `<div class="view"><a href="/cameras#${cid}" aria-label="Open ${esc(c.name)}">${f?snip(cid,z||{x:0,y:0,w:1,h:1},f,px):`<div class="snip none" style="width:${px}px;height:${Math.round(px*9/16)}px">No photo yet</div>`}</a><div><p><b>${esc(c.name)}</b>${t?`<br>${when(t)}`:''}</p>${m?`<p>${pct(m.green_pct)} green, ${pct(m.yellow_pct)} yellow, ${pct(m.brown_pct)} brown, ${pct(m.purple_pct)} purple</p>${v.ht!=null?`<p><b>${v.ht} in tall</b></p>`:v.cut?'<p>The top is out of range, so height can’t be read.</p>':''}${v.shared?'<p class="s">One box covers this whole reservoir, so the colors are shared.</p>':''}`:v?`<p>${v.pink?'The light is too pink to read leaf color.':'No leaves found.'}</p>`:z?'<p class="s">Readings start with the next photo.</p>':f?`<p class="s">No box for this plant yet, so there are no readings. <a href="/cameras#${cid}">Add one</a></p>`:''}</div></div>`};
- return `<section><h3>${l.length>1?'From the cameras':'From the camera'}</h3><div class="views${l.length>1?' two':''}">${l.map(one).join('')}</div>${(s.warn||[]).map(w=>`<p><b class="due">${esc(w.t)}.</b> ${esc(w.d)}</p>`).join('')}${!vs.length||s.ready?'':'<p class="note">Trend warnings start after about 2 to 4 days of photos. They are hints, not a diagnosis.</p>'}</section>`}
+ return `<section><h3>${l.length>1?'From the cameras':'From the camera'}</h3><div class="views${l.length>1?' two':''}">${l.map(one).join('')}</div>${(s.warn||[]).map(w=>`<p><b class="due">${esc(w.t)}.</b> ${esc(warnWith(p,w))}</p>`).join('')}${!vs.length||s.ready?'':'<p class="note">Trend warnings start after about 2 to 4 days of photos. They are hints, not a diagnosis.</p>'}</section>`}
 
 /* ── screens ── */
 let tab='plants',page={k:'home'},mode=null,find='',drafts={},stale=false,armed='',more='';
@@ -338,7 +345,7 @@ function home(){
  const all=mine(),q=find.trim().toLowerCase(),hits=q?all.filter(([,p])=>(p.name+' '+p.variety+' '+stg(p.stage)[0]+' '+where(p)).toLowerCase().includes(q)):all,jobs=todo();
  return `${jobs.length&&!mode?`<section class="jobs"><h2>Needs attention</h2>${jobs.slice(0,4).map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}${jobs.length>4?`<p class="note">And ${jobs.length-4} more in Care.</p>`:''}</section>`:''}
  ${!RES.length?`<p class="lead">Your garden is empty.</p><p>Add a grow area and a growing system, and the spots for your plants appear here.</p><div class="row"><button class="go" data-a="guide">Start setup</button></div>`:all.length||mode||!live?'':'<p class="lead">Tap an empty spot to add your first plant.</p>'}
- ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res"><h2>${esc(r.place)}</h2><div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
+ ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res"><h2>${esc(r.place)}</h2>${airLine(r)}<div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
  ${RES.length?`<ul class="key">${Object.values(STAGES).map(s=>`<li><i class="dot" style="background:${s[1]}"></i>${s[0]}</li>`).join('')}</ul><p class="note">Maps are seen from above, with the front at the bottom.</p>`:''}
  <section class="res"><h2>All plants</h2>${all.length?`<div class="row">${inp('find','search',find,'placeholder="Search name, variety, stage or place" aria-label="Search plants"')}</div><div id="rows">${rowsHtml(hits)}</div>`:'<p class="s">No plants yet.</p>'}</section>`}
 const rowsHtml=h=>h.length?h.map(([id,p])=>`<button class="line" data-a="plant" data-v="${id}"><b>${dot(p)}${esc(p.name)}</b><span>${esc([p.variety,stg(p.stage)[0],where(p),plural(age(p),'day')].filter(Boolean).join(', '))}</span></button>`).join(''):'<p class="s">Nothing matches that search.</p>';
@@ -377,7 +384,7 @@ function plantPage(){
 const SAID={water:(e,r)=>r&&r.soil?'Watered':'Water changed',read:e=>[+e.ph?`pH ${e.ph}`:'',+e.ec?`EC ${e.ec}`:'',+e.temp?`${e.temp} °F`:'',e.text||''].filter(Boolean).join(', ')};
 function carePage(){
  const jobs=todo();
- return `<section class="jobs"><h2>${jobs.length?'Needs attention':'Nothing needs attention'}</h2>${jobs.map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}</section>
+ return `<section class="jobs"><h2>${jobs.length?'Needs attention':'Nothing needs attention'}</h2>${jobs.map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}</section>${climCare()}
  ${RES.map(r=>{const c=care[r.id]||{log:[]},w=water(r),l=[...c.log].map((e,i)=>[e,i]).sort((a,b)=>a[0].d<b[0].d?1:a[0].d>b[0].d?-1:b[1]-a[1]).map(x=>x[0]),show=more===r.id?l:l.slice(0,4);
  return `<section class="res" id="care-${r.id}"><h2>${esc(r.place)}</h2><p class="${w.due?'due':''}">${w.text}</p>
  <div class="row"><button data-a="water" data-v="${r.id}" ${off()}>${r.soil?'Watered today':'Changed water today'}</button></div>
@@ -408,7 +415,7 @@ function render(force){
  const ns=asks().length;$('t-cams').innerHTML='Cameras'+(ns?` <em aria-label="${ns} to check">${ns}</em>`:'');
  const own=page.k==='area'||page.k==='guide';$('setup').hidden=tab!=='setup'||own;w.hidden=tab==='setup'&&!own;
  const bb=banner();$('banner').innerHTML=bb;$('banner').hidden=!bb;$('b-several').hidden=!(tab==='plants'&&page.k==='home'&&!mode&&mine().length>1);
- w.innerHTML=page.k==='guide'?guidePage():page.k==='area'?areaPage():tab==='setup'?'':page.k==='plant'?plantPage():tab==='cams'?camsPage():tab==='care'?carePage():tab==='history'?historyPage():page.k==='add'?addPage():home();
+ w.innerHTML=page.k==='guide'?guidePage():page.k==='area'?areaPage():page.k==='climate'?climPage():tab==='setup'?'':page.k==='plant'?plantPage():tab==='cams'?camsPage():tab==='care'?carePage():tab==='history'?historyPage():page.k==='add'?addPage():home();
  for(const[k,v]of Object.entries(drafts)){const e=$(k);if(e&&e.hasAttribute('data-draft'))e.value=v}
  $('panel').scrollTop=y;if(id&&$(id)&&document.activeElement!==$(id))$(id).focus({preventScroll:true});paint()}
 const keep=()=>document.querySelectorAll('[data-draft]').forEach(e=>{if(e.value!==e.defaultValue&&e.tagName!=='SELECT'||e.dataset.touched)drafts[e.id]=e.value});
@@ -514,14 +521,17 @@ function areaPage(){const a=garden.areas.find(a=>a.id===page.id);if(!a)return ho
  <h3>Growing systems</h3>${z.systems.length?'':'<p class="s">Reservoirs, pots, cloners and tables go here. Each one gets its own plant spots and care log.</p>'}${plan(a,z)}${z.systems.length?'<p class="note" style="margin-bottom:10px">Drag a system to move it.</p>':''}${sy}
  <div class="two" style="align-items:end">${fld('sys-kind',z.systems.length?'Add another':'Add one',`<select id="sys-kind" data-draft>${opt(Object.entries(GD.SYSTEMS).map(([k,v])=>[k,v.name]),'tank')}</select>`)}<button class="${z.systems.length?'':'go'}" data-a="sysadd" style="margin-bottom:10px">Add</button></div></section>
  <section><h3>Lights</h3>${selIn('z.light.type','Kind',Object.entries(GD.LIGHTS),L.type)}${L.type==='none'?'':`<div class="two">${numIn('z.light.cols','Left to right',L.cols,1,10)}${numIn('z.light.rows','Front to back',L.rows,1,10)}</div><div class="three">${lenIn('z.light.w','Width',L.w,un==='ft'?'in':un)}${lenIn('z.light.d','Depth',L.d,un==='ft'?'in':un)}${lenIn('z.light.y','Above floor',L.y,un==='ft'?'in':un)}</div>`}</section>
- <section><h3>Heaters</h3>${a.heaters.length?'':'<p class="s">Add one if this area has a heater, inside or outside.</p>'}${a.heaters.map((q,i)=>{const P='a.heaters.'+i+'.',side=q.wall==='left'||q.wall==='right',hu=un==='ft'?'in':un;return `<div class="sysb"><p class="line" style="border:0"><b>${esc(q.name)}</b></p>
-  <div class="two">${fld('g-a-heaters-'+i+'-name','Name',inp('g-a-heaters-'+i+'-name','text',q.name,`data-g="${P}name" data-t="t" maxlength="40" autocomplete="off"`))}${selIn(P+'inside','Where it stands',[['false','Outside, with a hose'],['true','Inside']],String(q.inside))}</div>
-  <div class="two">${selIn(P+'wall','Side, seen from the front',[['right','Right'],['left','Left'],['back','Back'],['front','Front']],q.wall)}${q.inside?'':lenIn(P+'y','Port height',q.y,hu)}</div>
-  ${fld('g-a-heaters-'+i+'-at',side?'Along that side, back to front':'Along that side, left to right',inp('g-a-heaters-'+i+'-at','range',q.at,`data-g="${P}at" data-t="n" min="0" max="100" step="1"`))}
-  <div class="two">${lenIn(P+'gap','Distance from the wall',q.gap,hu)}<div></div></div>
-  <details class="more"><summary>Heater size</summary><div class="three">${lenIn(P+'w','Width',q.w,hu)}${lenIn(P+'h','Height',q.h,hu)}${lenIn(P+'d','Depth',q.d,hu)}</div></details>
-  <div class="row" style="margin:0"><button class="del" data-a="heatdel" data-v="${i}">Remove this heater</button></div></div>`}).join('')}${a.heaters.length<4?`<div class="row"><button data-a="heatadd">Add a heater</button></div>`:''}</section>
+ ${devSection(a,'heaters',un)}${devSection(a,'humidifiers',un)}
  <section><button class="del" data-a="areadel">${armed==='area'?`Yes, remove this ${K}`:`Remove this ${K}`}</button></section>`}
+/* heaters and humidifiers, in or out of the area */
+const DEVW={heaters:['Heaters','heater','Add one if this area has a heater, inside or outside.'],humidifiers:['Humidifiers','humidifier','Add one if this area has a humidifier. GrowDouble suggests its settings from your hygrometer.']};
+function devSection(a,key,un){const[T,w,none]=DEVW[key],l=a[key]||[],hu=un==='ft'?'in':un;return `<section><h3>${T}</h3>${l.length?'':`<p class="s">${none}</p>`}${l.map((q,i)=>{const P='a.'+key+'.'+i+'.',I='g-a-'+key+'-'+i,side=q.wall==='left'||q.wall==='right';return `<div class="sysb"><p class="line" style="border:0"><b>${esc(q.name)}</b></p>
+  <div class="two">${fld(I+'-name','Name',inp(I+'-name','text',q.name,`data-g="${P}name" data-t="t" maxlength="40" autocomplete="off"`))}${selIn(P+'inside','Where it stands',[['false','Outside, with a hose'],['true','Inside']],String(q.inside))}</div>
+  <div class="two">${selIn(P+'wall','Side, seen from the front',[['right','Right'],['left','Left'],['back','Back'],['front','Front']],q.wall)}${q.inside?'':lenIn(P+'y','Port height',q.y,hu)}</div>
+  ${fld(I+'-at',side?'Along that side, back to front':'Along that side, left to right',inp(I+'-at','range',q.at,`data-g="${P}at" data-t="n" min="0" max="100" step="1"`))}
+  <div class="two">${lenIn(P+'gap','Distance from the wall',q.gap,hu)}${key==='humidifiers'?selIn(P+'vpd','Its controls',[['true','Humidity and VPD'],['false','Humidity only']],String(q.vpd)):'<div></div>'}</div>
+  <details class="more"><summary>Size</summary><div class="three">${lenIn(P+'w','Width',q.w,hu)}${lenIn(P+'h','Height',q.h,hu)}${lenIn(P+'d','Depth',q.d,hu)}</div></details>
+  <div class="row" style="margin:0"><button class="del" data-a="devdel" data-k="${key}" data-v="${i}">Remove this ${w}</button></div></div>`}).join('')}${l.length<4?`<div class="row"><button data-a="devadd" data-k="${key}">Add a ${w}</button></div>`:''}</section>`}
 /* read one field of the editor and put it in the garden */
 function setField(el){const[who,...path]=el.dataset.g.split('.'),un=unitOf(garden.areas.find(a=>a.id===page.id)||{}),t=el.dataset.t;let v=el.value;
  if(t==='len'){const cu=/, inches/.test(el.parentNode.textContent)?'in':un;v=GD.parseLen(v,cu);if(v===null){toast('Type a number, such as 48, 4\'6" or 120 cm.');return render(true)}}
@@ -557,13 +567,122 @@ Object.assign(DO,{
  kind:b=>{const k=b.dataset.v;edz=0;commit(g=>{const a=g.areas.find(a=>a.id===page.id);if(a.kind===k)return;const z=GD.zones(a),all=z.flatMap(q=>q.systems),D=GD.KINDS[k];if(a.name===KNAME(a.kind))a.name=KNAME(k);if(a.w<D.w[0]||a.w>D.w[1]||a.d>D.d[1]||k==='cabinet'||a.kind==='cabinet')if(!all.length)[a.w,a.d,a.h]=D.def;if(k==='room')a.unit=a.unit||'ft';a.light=z[0].light;a.systems=all;if(k==='cabinet')a.chambers=[{light:z[0].light,systems:all}];else delete a.chambers;a.kind=k;delete a.door;delete a.notch})},
  paste:()=>{const v=GD.parseSize($('size-paste').value);if(!v)return toast('No size found in that text. It needs numbers like 48 x 24 x 72.');commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=v;if(v[2])a.h=v[2]},`Size set to ${v.map(n=>n1(n)).join(' × ')} in`)},
  swap:()=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=[a.d,a.w]}),
- heatadd:()=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);a.heaters=[...a.heaters,{}]}),
- heatdel:b=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);a.heaters.splice(+b.dataset.v,1)},'Heater removed'),
+ devadd:b=>commit(g=>{const a=g.areas.find(a=>a.id===page.id),k=b.dataset.k;a[k]=[...(a[k]||[]),{}]}),
+ devdel:b=>commit(g=>{const a=g.areas.find(a=>a.id===page.id),k=b.dataset.k;a[k].splice(+b.dataset.v,1)},b.dataset.k==='heaters'?'Heater removed':'Humidifier removed'),
  areadel:()=>{if(armed!=='area'){armed='area';return render(true)}const id=page.id,n=garden.areas.find(a=>a.id===id).name;armed='';page=guide&&guide.on?{k:'guide'}:{k:'home'};sel=null;commit(g=>g.areas=g.areas.filter(a=>a.id!==id),`${n} removed`)}
 });
+/* ───────── Hygrometers and climate. Readings arrive from the Android app over Bluetooth, about once a minute ───────── */
+let sens={},day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
+let leafOn=(()=>{try{return localStorage.getItem('gd-leaf')==='1'}catch(e){return false}})();
+let tempU=(()=>{try{return localStorage.getItem('gd-temp')}catch(e){return null}})()||(/^en-(US|LR)|^my/.test(navigator.language||'')?'F':'C');
+const toU=c=>tempU==='F'?c*9/5+32:c,deg=c=>Math.round(toU(c))+'°'+tempU,deg1=c=>Math.round(toU(c)*10)/10+'°'+tempU,diff=c=>(tempU==='F'?Math.round(c*1.8):Math.round(c*10)/10)+' °'+tempU;
+const agoS=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const sigOf=r=>r>-70?'strong':r>-85?'fair':'weak',batt=mv=>Math.max(0,Math.min(100,Math.round((mv/1000-3.3)/1.5*100)))+'%';
+const spaces=()=>GD.spaces(garden),spaceOf=k=>spaces().find(s=>s.key===k);
+/* where a system's air is measured: its chamber in a cabinet with more than one, otherwise its area */
+const keyOf=r=>{const a=garden.areas.find(a=>a.id===r.unit);return a&&a.kind==='cabinet'&&a.chambers.length>1&&a.chambers[r.lvl]?a.id+'/'+a.chambers[r.lvl].id:r.unit};
+/* the reading for a place: a hygrometer's own sensor, or its probe on the cable */
+const airAt=key=>{for(const s of Object.values(sens)){const l=s.last;if(!l)continue;if(s.main===key)return{s,t:l.t,h:l.h,v:l.vpd,at:l.at,k:'',key};if(s.ext===key&&l.t2!=null)return{s,t:l.t2,h:l.h2,v:l.vpd2,at:l.at,k:'2',key}}return null};
+const airFor=r=>airAt(keyOf(r))||airAt(r.unit);
+/* everything about a place that the advice needs: its plants and their stage, light times, heater and humidifier */
+function info(key){const sp=spaceOf(key);if(!sp)return null;const a=sp.area,sys=RES.filter(r=>r.unit===a.id&&(sp.lvl===null||r.lvl===sp.lvl)),ids=new Set(sys.map(r=>r.id)),pl=mine().filter(([,p])=>ids.has(p.res)).map(([,p])=>p),st=GC.stageOf(pl,Date.now()),cam=Object.values(cams).find(c=>(c.zones||[]).some(z=>ids.has(z.res)));
+ return{sp,a,ids,pl,st,T:GC.TARGETS[st.key||'veg'],lights:cam&&cam.on&&cam.off?{on:cam.on,off:cam.off}:null,lightsFrom:cam&&cam.name,hum:(a.humidifiers||[]).find(q=>sp.lvl===null||roomOf(a,q)===sp.lvl),heat:(a.heaters||[]).find(q=>sp.lvl===null||roomOf(a,q)===sp.lvl)}}
+/* which chamber of a cabinet a heater or humidifier blows into: the one at its port's height, or the bottom one if it stands inside */
+const roomOf=(a,q)=>{if(a.kind!=='cabinet')return 0;const c=a.chambers,n=c.length-1;if(q.inside)return n;let top=a.h;for(let i=0;i<=n;i++){if(q.y>=top-c[i].h)return i;top-=c[i].h}return n};
+const ptsOf=q=>(day24[q.s.id]||[]).filter(p=>p['t'+q.k]!=null).map(p=>({at:p.at,t:p['t'+q.k],h:p['h'+q.k],vpd:p['vpd'+q.k]}));
+function judge(key){const q=airAt(key);if(!q)return null;const I=info(key);if(!I)return null;
+ const r=GC.review(ptsOf(q),{stage:I.st.key||'veg',lights:I.lights,humidifier:I.hum&&I.hum.name,vpdMode:I.hum&&I.hum.vpd,heater:I.heat&&I.heat.name,deg,diff});
+ if(Date.now()-q.at>30*6e4)r.notes.unshift({level:'bad',t:'No new readings',d:`Nothing from ${q.s.name} since ${agoS(q.at)}. Check that the GrowDouble app is running near it, with Bluetooth on.`});return Object.assign(r,{q,I})}
+const climKeys=()=>{const ok=new Set(spaces().map(s=>s.key));return[...new Set(Object.values(sens).flatMap(s=>[s.main,s.last&&s.last.t2!=null?s.ext:'']))].filter(k=>k&&ok.has(k))};
+/* the last day of every hygrometer, for the advice. Fetched at most every 10 minutes each. */
+async function pull24(force){let any=false;for(const s of Object.values(sens)){if(!force&&got24[s.id]&&Date.now()-got24[s.id]<6e5)continue;got24[s.id]=Date.now();try{const r=await fetch(`/api/sensors/${s.id}/history?days=1`);if(r.ok){day24[s.id]=await r.json();any=true}}catch(e){}}
+ if(any&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form,#sens')))render()}
+setInterval(()=>{if(!document.hidden)pull24()},6e4);
+const stateOf=(v,T)=>v>T.vpd[1]+.05?'high':v<T.vpd[0]-.05?'low':'';
+const airLine=r=>{const a=airFor(r);if(!a)return'';const old=Date.now()-a.at>15*6e4,I=info(a.key),s=I?stateOf(a.v,I.T):'';
+ return `<button class="air${old?' old':''}${s?' off':''}" data-a="climate" data-v="${esc(a.key)}" aria-label="Climate: ${deg(a.t)}, ${a.h}% humidity, VPD ${a.v.toFixed(2)} kPa${s?', '+s:''}"><b>${deg(a.t)}</b><b>${Math.round(a.h)}%</b><span>VPD ${a.v.toFixed(2)} kPa${s?` <em>${s}</em>`:''}${old?' · '+agoS(a.at):''}</span></button>`};
+const BT={ok:'Listening for hygrometers over Bluetooth.',ask:'GrowDouble needs permission to find Bluetooth devices nearby.',off:'Bluetooth is off on this phone.',loc:'This Android version needs Location turned on to find Bluetooth devices.',none:'This phone has no Bluetooth.'};
+function sensPanel(){const l=Object.values(sens).sort((a,b)=>a.name<b.name?-1:1),A=[['','Not in a grow area'],...spaces().map(s=>[s.key,s.name])],bt=APP()&&APP().bt?APP().bt():'',du=tempU==='F'?1.8:1;
+ const head=bt?`<p class="note">${BT[bt]||''}</p>${bt!=='ok'&&bt!=='none'?`<div class="row"><button class="go" data-a="bt">${bt==='ask'?'Allow Bluetooth':bt==='off'?'Turn on Bluetooth':'Turn on Location'}</button></div>`:''}`
+  :`<p class="note">Bluetooth hygrometers need the GrowDouble Android app on this phone. It listens for them and passes the readings to this copy too. Works with the VIVOSUN AeroLab THB1S, which shows up as ThermoBeacon. See <b>docs/hygrometers.md</b>.</p>`;
+ return head+(l.length?l.map(s=>{const L=s.last,P='s-'+s.id,two=L&&L.t2!=null,f=s.fix||{};const fixIn=(k,lab,u,v)=>fld(`${P}-fix${k}`,lab,inp(`${P}-fix${k}`,'number',Math.round(v*10)/10,`data-s="${s.id}" data-k="fix.${k}" step="0.1" min="${-u}" max="${u}" inputmode="decimal"`));
+  return `<div class="sysb"><p class="line" style="border:0"><b>${esc(s.name)}</b><span>${L?`${deg1(L.t)}, ${Math.round(L.h)}%${two?` · cable probe ${deg1(L.t2)}, ${Math.round(L.h2)}%`:''} · ${agoS(L.at)}${L.rssi!=null?` · ${sigOf(L.rssi)} signal`:''}${L.mv?` · battery ${batt(L.mv)}`:''}`:'Not heard yet'}</span></p>
+  <div class="two">${fld(P+'-name','Name',inp(P+'-name','text',s.name,`data-s="${s.id}" data-k="name" maxlength="40" autocomplete="off"`))}${fld(P+'-main',two?'Its own sensor is in':'It is in',`<select id="${P}-main" data-s="${s.id}" data-k="main">${opt(A,s.main)}</select>`)}</div>
+  ${two?fld(P+'-ext','Its cable probe is in',`<select id="${P}-ext" data-s="${s.id}" data-k="ext">${opt(A,s.ext)}</select>`):''}
+  <details class="more"><summary>Correct its readings</summary><p class="s">Leave both hygrometers side by side for half an hour. If one reads differently, add the difference here. It applies to new readings.</p><div class="two">${fixIn('t','Temperature, °'+tempU,5*du,(f.t||0)*du)}${fixIn('h','Humidity, %',15,f.h||0)}</div>${two?`<div class="two">${fixIn('t2','Probe temperature, °'+tempU,5*du,(f.t2||0)*du)}${fixIn('h2','Probe humidity, %',15,f.h2||0)}</div>`:''}</details>
+  <div class="row" style="margin:0"><a class="btn" href="/api/sensors/${s.id}/csv?days=90" download>Download readings</a><button class="del" data-a="sensdel" data-v="${s.id}">${armed==='s'+s.id?'Yes, forget it and its readings':'Forget this one'}</button></div></div>`}).join('')
+  :bt==='ok'?'<p class="s">None heard yet. A hygrometer in range shows up here within a minute or two.</p>':'')}
+const fillSens=()=>{const e=$('sens');if(e)e.innerHTML=sensPanel()};
+
+/* ── charts. Every chart on a page covers the same dates, so one drag reads them all at the same moment. ── */
+function chart(id,title,series,o){const P=series.flatMap(s=>s.pts);if(P.length<2)return'';const W=340,H=o.H||124,L=46,R=10,T=10,B=22,t0=o.t0,t1=o.t1,vs=P.map(p=>p[1]);
+ let lo=Math.min(...vs,...(o.band||[])),hi=Math.max(...vs,...(o.band||[]));if(o.zero)lo=0;if(hi-lo<.2){lo-=.5;hi+=.5}const pad=(hi-lo)*.1;if(!o.zero)lo-=pad;hi+=pad;
+ const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B),gap=Math.max((t1-t0)/90,30*6e4),f=o.fmt;
+ const line=s=>s.pts.map((p,i)=>(!i||p[0]-s.pts[i-1][0]>(s.gap||gap)?'M':'L')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+ const when=t=>{const d=new Date(t);return climDays>1?`${d.getMonth()+1}/${d.getDate()}`:d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+ climCharts[id]={series,X,Y,f,t0,t1};const ticks=[lo+pad*(o.zero?0:1),(lo+hi)/2,hi-pad];
+ return `<figure class="clim"><figcaption>${title}${o.band?` <span class="s">· shaded: the range to aim for</span>`:''}</figcaption><svg viewBox="0 0 ${W} ${H}" data-c="${id}" role="img" aria-label="${title}">${o.band?`<rect x="${L}" width="${W-L-R}" y="${Y(o.band[1]).toFixed(1)}" height="${Math.max(0,Y(o.band[0])-Y(o.band[1])).toFixed(1)}" class="band"/>`:''}${ticks.map(y=>`<line x1="${L}" x2="${W-R}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" class="gl"/><text x="${L-6}" y="${(Y(y)+4).toFixed(1)}" text-anchor="end">${(o.tick||f)(y)}</text>`).join('')}
+  ${series.map(s=>`<path d="${line(s)}" class="ln" style="stroke:${s.c}"/>${s.pts.length<13?s.pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3" fill="${s.c}"/>`).join(''):''}`).join('')}
+  <text x="${L}" y="${H-5}">${when(t0)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${when(t1)}</text><g class="hv" visibility="hidden"><line y1="${T}" y2="${H-B}" class="cr"/>${series.map(s=>`<circle r="4.5" class="dt" style="fill:${s.c}"/>`).join('')}</g></svg>
+  <p class="rd">${series.length>1?series.map(s=>`<span class="k"><i style="background:${s.c}"></i>${s.name}</span>`).join(''):''}</p></figure>`}
+const nearest=(pts,t,w)=>{let b=null;for(const p of pts)if(!b||Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return b&&Math.abs(b[0]-t)<=w?b:null};
+function crossAt(t){for(const[id,c]of Object.entries(climCharts)){const sv=document.querySelector(`svg[data-c="${id}"]`);if(!sv)continue;const g=sv.querySelector('.hv'),x=c.X(t),w=Math.max((c.t1-c.t0)/60,40*6e4),hits=c.series.map(s=>nearest(s.pts,t,w));
+ g.setAttribute('visibility','visible');const ln=g.querySelector('line');ln.setAttribute('x1',x);ln.setAttribute('x2',x);g.querySelectorAll('circle').forEach((e,i)=>{const h=hits[i];e.setAttribute('visibility',h?'visible':'hidden');if(h){e.setAttribute('cx',c.X(h[0]));e.setAttribute('cy',c.Y(h[1]))}});
+ const when=new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});sv.parentNode.querySelector('.rd').innerHTML=`${when}: `+c.series.map((s,i)=>`${c.series.length>1?`<span class="k"><i style="background:${s.c}"></i>${s.name}</span> `:''}<b>${hits[i]?c.f(hits[i][1]):'–'}</b>`).join(' ')}}
+for(const t of['pointerdown','pointermove'])$('work').addEventListener(t,e=>{const sv=e.target.closest&&e.target.closest('.clim svg'),c=sv&&climCharts[sv.dataset.c];if(!c||(t==='pointermove'&&e.pointerType!=='mouse'&&!e.buttons))return;const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340;crossAt(c.t0+(x-46)/(340-56)*(c.t1-c.t0))});
+
+/* the leaf colour of every camera box in a place, averaged per photo */
+async function pullLeaf(key,ids,days){const want=key+':'+days;if(leafKey===want)return;leafKey=want;leafRows=null;const by={};
+ for(const[cid,c]of Object.entries(cams))for(const z of(c.zones||[]).filter(z=>ids.has(z.res)))try{const r=await(await fetch(`/api/cameras/${cid}/trend?zone=${z.id}&days=${days}`)).json();for(const x of r.rows||[]){const k=cid+x.ts,b=by[k]=by[k]||{at:+new Date(x.ts),n:0,green:0,yellow:0,brown:0};b.n++;for(const q of['green','yellow','brown'])b[q]+=+x[q]||0}}catch(e){}
+ if(leafKey!==want)return;leafRows=Object.values(by).map(b=>({at:b.at,green:b.green/b.n,yellow:b.yellow/b.n,brown:b.brown/b.n})).sort((a,b)=>a.at-b.at);if(page.k==='climate')render(true)}
+
+function climPage(){const key=page.id,q=airAt(key),I=info(key);if(!q||!I)return home();const R=judge(key),T=I.T,k=q.k,want=q.s.id+':'+k+':'+climDays;
+ if(climKey!==want){climKey=want;climPts=null;fetch(`/api/sensors/${q.s.id}/history?days=${climDays}`).then(r=>r.json()).then(p=>{if(climKey===want&&page.k==='climate'){climPts=Array.isArray(p)?p:[];render(true)}}).catch(()=>{})}
+ if(leafOn)pullLeaf(key,I.ids,climDays);climCharts={};const t1=Date.now(),t0=t1-climDays*864e5,P=(climPts||[]).filter(p=>p['t'+k]!=null),S=f=>P.map(p=>[p.at,p[f+k]]),C='var(--c-line)';
+ const stg=I.st.key?`${T.name}${I.st.mixed?` (also ${I.st.mixed.filter(x=>x!==I.st.key).map(x=>GC.TARGETS[x].name).join(', ')} here; the ranges suit the most plants)`:''}`:'vegetative growth (no plants here yet)';
+ const d=R&&R.day,n=R&&R.night,hm=I.hum,ht=I.heat;
+ const rows=[];if(hm)rows.push(`<b>${esc(hm.name)}</b>: set it to <b>${R&&R.set?R.set.rh:Math.round(GC.rhFor(q.t,(T.vpd[0]+T.vpd[1])/2)/5)*5}%</b> humidity${hm.vpd?`, or a VPD of <b>${((T.vpd[0]+T.vpd[1])/2).toFixed(1)} kPa</b>`:''}.`);
+ else rows.push(`About <b>${R&&R.set?R.set.rh:Math.round(GC.rhFor(q.t,(T.vpd[0]+T.vpd[1])/2)/5)*5}%</b> humidity keeps VPD in range at ${deg(R&&R.set?R.set.at:q.t)}. Add your humidifier to this area in Setup to see its settings here.`);
+ if(ht)rows.push(`<b>${esc(ht.name)}</b>: keep it at least <b>${deg(T.night[0]+1)}</b>, so nights stay in range.`);
+ return `<button class="back" data-a="home">Back to all plants</button><h2 class="big">${esc(I.sp.name)}</h2><p class="lead">${deg1(q.t)} · ${Math.round(q.h)}% humidity · VPD ${q.v.toFixed(2)} kPa</p><p class="s">From ${esc(q.s.name)}${k?', its cable probe':''}, ${agoS(q.at)}.</p>
+ <section class="tgt"><h3>Aiming for ${stg}</h3><p>VPD <b>${T.vpd[0]}–${T.vpd[1]} kPa</b> · ${deg(T.day[0])}–${deg(T.day[1])} with the lights on, ${deg(T.night[0])}–${deg(T.night[1])} off · humidity about ${T.rh[0]}–${T.rh[1]}%</p>
+ ${R&&R.n>=6?`<p>Last 24 hours: VPD in range <b>${R.inRange}%</b> of the time${I.lights?' the lights were on':''}. ${d?`Lights on ${deg(d.t)}, ${Math.round(d.h)}%, ${d.v.toFixed(2)} kPa. `:''}${n?`Lights off ${deg(n.t)}, ${Math.round(n.h)}%. `:''}Low ${deg(R.lo)}, high ${deg(R.hi)}.</p>`:'<p class="s">A day of readings brings a summary and advice here.</p>'}
+ ${I.lights?'':'<p class="s">Set the light times of a camera that sees this space, so day and night are judged apart.</p>'}
+ <h3>Settings</h3>${rows.map(r=>`<p>${r}</p>`).join('')}
+ ${R&&R.notes.length?R.notes.map(x=>`<p class="${x.level==='bad'?'due':''}"><b>${esc(x.t)}.</b> ${esc(x.d)}</p>`).join(''):R&&R.n>=6?'<p class="okay">✓ Nothing to change today.</p>':''}</section>
+ <div class="seg" role="group" aria-label="Time range">${[[1,'Day'],[7,'Week'],[30,'Month']].map(([d,t])=>`<button data-a="cdays" data-v="${d}" aria-pressed="${d===climDays}">${t}</button>`).join('')}</div>
+ ${!climPts?'<p class="s">Loading…</p>':P.length<2?'<p class="s">Not enough readings for a chart yet. One comes in about every minute.</p>':
+  chart('t','Temperature',[{name:'Temperature',c:C,pts:S('t').map(p=>[p[0],toU(p[1])])}],{t0,t1,fmt:v=>Math.round(v*10)/10+'°'+tempU,tick:v=>Math.round(v)+'°',band:[toU(T.night[0]),toU(T.day[1])]})+
+  chart('h','Humidity',[{name:'Humidity',c:C,pts:S('h')}],{t0,t1,fmt:v=>Math.round(v)+'%',band:T.rh})+
+  chart('v','VPD, kPa',[{name:'VPD',c:C,pts:S('vpd')}],{t0,t1,fmt:v=>v.toFixed(2)+' kPa',tick:v=>v.toFixed(1),band:T.vpd})}
+ <div class="row"><button data-a="leaf" aria-pressed="${leafOn}">${leafOn?'Hide leaf color':'Add leaf color'}</button><button data-a="tempu">Show ${tempU==='F'?'°C':'°F'}</button><a class="btn" href="/api/sensors/${q.s.id}/csv?days=${Math.max(30,climDays)}" download>Download readings</a></div>
+ ${leafOn?(!leafRows?'<p class="s">Loading leaf color…</p>':leafRows.length<2?'<p class="s">No leaf color for this space in this range. It comes from camera boxes on the plants here.</p>':
+  chart('g','Leaf green',[{name:'Green',c:'var(--c-green)',pts:leafRows.map(r=>[r.at,r.green]),gap:864e5}],{t0,t1,fmt:v=>Math.round(v)+'%',zero:1})+
+  chart('y','Yellow and brown',[{name:'Yellow',c:'var(--c-yellow)',pts:leafRows.map(r=>[r.at,r.yellow]),gap:864e5},{name:'Brown',c:'var(--c-brown)',pts:leafRows.map(r=>[r.at,r.brown]),gap:864e5}],{t0,t1,fmt:v=>(Math.round(v*10)/10)+'%',zero:1})+
+  '<p class="note">Leaf color is the average of the camera boxes in this space, on the same dates as the climate above. Drag across any chart to read them all at one moment.</p>'):''}
+ <p class="note">VPD is worked out from the air temperature and humidity, like the hygrometer’s own app. The ranges are common grow-guide numbers, a starting point rather than a rule.</p>`}
+
+/* the climate part of the Care tab: one line per place with a hygrometer */
+function climCare(){const ks=climKeys();if(!ks.length)return'';return `<section class="res"><h2>Climate</h2>${ks.map(k=>{const R=judge(k),I=R&&R.I;if(!R)return'';const q=R.q,s=stateOf(q.v,I.T),hm=I.hum;
+ return `<button class="line" data-a="climate" data-v="${esc(k)}"><b>${esc(I.sp.name)}: ${deg(q.t)}, ${Math.round(q.h)}%, VPD ${q.v.toFixed(2)} kPa${s?' ('+s+')':''}</b><span>${R.n>=6?`In range ${R.inRange}% of the last day, aiming for ${I.T.vpd[0]}–${I.T.vpd[1]} kPa (${I.st.key?I.T.name:'vegetative growth'}).`:'Advice comes after a day of readings.'}${hm&&R.set?` ${esc(hm.name)}: ${R.set.rh}%${hm.vpd?` or ${R.set.vpd} kPa`:''}.`:''}${R.notes.length?` ${R.notes.length===1?'One thing':R.notes.length+' things'} to look at.`:''}</span></button>`}).join('')}</section>`}
+/* a colour warning, with what the air was doing */
+const warnWith=(p,w)=>{const r=resOf(p.res),R=r&&judge((airFor(r)||{}).key||'');return w.d+(R?GC.withColor(w.t,R,deg):'')};
+
+$('panel').addEventListener('change',async e=>{const t=e.target,id=t.dataset&&t.dataset.s;if(!id)return;const k=t.dataset.k,v=t.value.trim();if(k==='name'&&!v)return fillSens();
+ let b={[k]:v};if(k.startsWith('fix.')){const f=k.slice(4),n=+v||0;b={fix:{[f]:f[0]==='t'?n/(tempU==='F'?1.8:1):n}}}
+ try{await api('/api/sensors/'+id,b)}catch(err){toast(err.message)}});
+Object.assign(DO,{
+ climate:b=>{climDays=1;climKey='';leafKey='';show({k:'climate',id:b.dataset.v},'plants')},cdays:b=>{climDays=+b.dataset.v;render(true)},
+ leaf:()=>{leafOn=!leafOn;try{localStorage.setItem('gd-leaf',leafOn?'1':'0')}catch(e){}leafKey='';render(true)},
+ tempu:()=>{tempU=tempU==='F'?'C':'F';try{localStorage.setItem('gd-temp',tempU)}catch(e){}climKey='';render(true);fillSens()},
+ bt:()=>{APP()&&APP().btAsk();let n=0;const t=setInterval(()=>{fillSens();if(page.k==='guide')render(true);if(++n>10)clearInterval(t)},1500)},
+ sensdel:async b=>{const id=b.dataset.v;if(armed!=='s'+id){armed='s'+id;fillSens();if(page.k==='guide')render(true);return}armed='';try{const r=await fetch('/api/sensors/'+id,{method:'DELETE',headers:{'x-growdouble':'1'}});if(!r.ok)throw new Error('That didn’t work.');toast('Hygrometer forgotten')}catch(err){toast(err.message)}}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fillSens();pull24();if(page.k==='guide')render(true)}});
+
 /* ───────── Setup guide ───────── */
 let guide=null,SU=null,gcam=null;
-const STEPS=[['Grow areas'],['Plants'],['Cameras'],['Plant boxes'],['Photo times'],['Keep it running'],['Other devices'],['Google Drive']];
+const STEPS=[['Grow areas'],['Plants'],['Cameras'],['Plant boxes'],['Photo times'],['Keep it running'],['Other devices'],['Google Drive'],['Hygrometers']];
 const setGuide=v=>{guide=v;put('settings/guide',v)};
 const loadSU=()=>api('/api/setup').then(s=>{SU=s;if(page.k==='guide')render()},e=>toast(e.message));
 function openGuide(n){if(guide===null||n!==guide.step||!guide.on)setGuide({on:n>0&&n<=STEPS.length,step:n});armed='';show({k:'guide'},'setup');if(n!==1)go(null);loadSU()}
@@ -590,10 +709,12 @@ const PAGE=[null,
  :GH.host==='termux'?`<p>Android stops apps to save battery. Photos need Termux to stay awake.</p><ol><li>Keep the phone plugged in and on Wi-Fi.</li><li>In Android’s app settings, open Termux, then Battery, and choose Unrestricted.</li><li>Leave the Termux window open. Its notification should say “wake lock held”.</li><li>To start again after a restart, install the free Termux:Boot app from F-Droid and open it once.</li></ol><p><b>If Termux says “signal 9”,</b> Android closed it. The fix depends on your Android version:</p><ul><li><b>14 or later:</b> in About phone, tap Build number 7 times. Then open Developer options and turn on “Disable child process restrictions”. On Samsung phones, Build number is under Software information.</li><li><b>12 or 13:</b> run this from a computer with adb:</li></ul>${cmd('adb shell settings put global settings_enable_monitor_phantom_procs false')}`
  :'<p>Leave the window GrowDouble runs in open, and stop the computer from going to sleep.</p>',
 ()=>!SU?'<p>Loading…</p>':!SU.onPhone?'<p>You’re already on another device. Wi-Fi access can only be changed on the phone that runs GrowDouble.</p>':`<p>Open your garden from any phone or computer on your Wi-Fi. This is off until you choose a passcode.</p><form id="lan-form"><label class="chk" for="w-lan"><input type="checkbox" id="w-lan" ${SU.lan?'checked':''}>Let other devices on my Wi-Fi in</label>${fld('w-pass','Passcode, 8 characters or more',inp('w-pass','password','',`autocomplete="new-password" placeholder="${SU.hasPass?'Saved. Leave blank to keep it.':''}"`))}<p class="note" style="margin-bottom:12px">Don’t reuse a password. Home Wi-Fi traffic to this app is not encrypted.</p><button>Save</button></form>${SU.lan?`<p>On the other device, open ${((l=>l.length?l:['this phone’s address, with :'+location.port+' after it'])(SU.links.length||!APP()?SU.links:APP().addresses().split(' ').filter(Boolean).map(a=>`http://${a}:${location.port}`))).map(l=>`<b>${esc(l)}</b>`).join(' or ')}. Type anything as the user name.</p>`:''}`,
-()=>GH.host==='apk'?'<p>Copying photos to Google Drive isn’t in the Android app yet. It works when GrowDouble runs in Termux.</p><p>Photos stay on this phone, and you can download timelapses and backups.</p>':!SU?'<p>Loading…</p>':SU.drive.on?`<p>Photos are being copied to the <b>${esc(SU.drive.folder)}</b> folder in Google Drive.</p>`:`<p>GrowDouble can copy every photo to your Google Drive. It’s optional, and it takes about 10 minutes the first time.</p><ol><li>Make a free Google client ID. The guide is in <b>docs/google-drive.md</b>.</li><li>Install rclone and sign in:${cmd((GH.host==='termux'?'pkg install -y rclone\n':'')+'rclone config create gdrive drive scope=drive.file client_id=YOUR_ID client_secret=YOUR_SECRET')}</li><li>Come back and press Check.</li></ol><div class="row"><button data-a="drive-look">Check</button></div>${SU.drive.remotes.length?`<form id="drive-form">${fld('d-remote','Connection',`<select id="d-remote">${opt(SU.drive.remotes.map(r=>[r,r]),'')}</select>`)}<button class="go">Upload photos to Google Drive</button></form>`:''}`
+()=>`<p>A Bluetooth hygrometer adds temperature, humidity and VPD to your grow areas, with charts. It’s optional.</p>${sensPanel()}`
 ];
+PAGE.splice(8,0,()=>GH.host==='apk'?'<p>Copying photos to Google Drive isn’t in the Android app yet. It works when GrowDouble runs in Termux.</p><p>Photos stay on this phone, and you can download timelapses and backups.</p>':!SU?'<p>Loading…</p>':SU.drive.on?`<p>Photos are being copied to the <b>${esc(SU.drive.folder)}</b> folder in Google Drive.</p>`:`<p>GrowDouble can copy every photo to your Google Drive. It’s optional, and it takes about 10 minutes the first time.</p><ol><li>Make a free Google client ID. The guide is in <b>docs/google-drive.md</b>.</li><li>Install rclone and sign in:${cmd((GH.host==='termux'?'pkg install -y rclone\n':'')+'rclone config create gdrive drive scope=drive.file client_id=YOUR_ID client_secret=YOUR_SECRET')}</li><li>Come back and press Check.</li></ol><div class="row"><button data-a="drive-look">Check</button></div>${SU.drive.remotes.length?`<form id="drive-form">${fld('d-remote','Connection',`<select id="d-remote">${opt(SU.drive.remotes.map(r=>[r,r]),'')}</select>`)}<button class="go">Upload photos to Google Drive</button></form>`:''}`
+);
 function guidePage(){const n=guide?guide.step:0,N=STEPS.length;
- if(!n)return `<h2 class="big" style="margin-top:8px">Set up your garden</h2><p>Eight short steps. Only the first one is needed to start, and you can come back to any of them.</p><ol>${STEPS.map(s=>`<li>${s[0]}</li>`).join('')}</ol><div class="row"><button class="go" data-a="step" data-v="1">Start</button>${UNITS.length?'<button data-a="skipall">Not now</button>':'<button data-a="example">Look around an example first</button>'}</div>${UNITS.length?'':'<p class="note">Moving from another phone? <button class="link" data-a="bring">Bring in a backup</button></p>'}`;
+ if(!n)return `<h2 class="big" style="margin-top:8px">Set up your garden</h2><p>Nine short steps. Only the first one is needed to start, and you can come back to any of them.</p><ol>${STEPS.map(s=>`<li>${s[0]}</li>`).join('')}</ol><div class="row"><button class="go" data-a="step" data-v="1">Start</button>${UNITS.length?'<button data-a="skipall">Not now</button>':'<button data-a="example">Look around an example first</button>'}</div>${UNITS.length?'':'<p class="note">Moving from another phone? <button class="link" data-a="bring">Bring in a backup</button></p>'}`;
  if(n>N)return `<h2 class="big" style="margin-top:8px">You’re set up</h2><p>${UNITS.length?plural(UNITS.length,'grow area'):'No areas yet'}, ${plural(mine().length,'plant')} and ${plural(Object.keys(cams).length,'camera')}. The setup guide stays in the Setup tab.</p><div class="row"><button class="go" data-a="home">Go to my plants</button></div>`;
  return `<div class="prog" role="group" aria-label="Setup steps">${STEPS.map((s,i)=>`<button data-a="step" data-v="${i+1}" class="${i+1===n?'now':i+1<n?'done':''}" aria-label="Step ${i+1}: ${s[0]}"><i></i></button>`).join('')}</div><h2 class="big">${n}. ${STEPS[n-1][0]}</h2>${PAGE[n]()}<div class="nav"><button data-a="step" data-v="${n-1}">Back</button><button class="go" data-a="step" data-v="${n+1}">${n===N?'Finish':'Next'}</button></div>`}
 Object.assign(DO,{
@@ -700,6 +821,9 @@ function start(){
   heat:std({color:col('#141517'),roughness:.55,envMapIntensity:.7}),
   hose:std({color:col('#1c1d20'),roughness:.6,metalness:.15,bumpMap:ribs,bumpScale:.18,envMapIntensity:.7}),
   disp:std({color:col('#140800'),emissive:col('#ff8a2a'),emissiveIntensity:1.4,roughness:.4}),
+  lcd:std({color:col('#020a10'),emissive:col('#7fd8ff'),emissiveIntensity:1.1,roughness:.35}),
+  tankwin:std({color:col('#3a4a55'),roughness:.15,metalness:.1,transparent:true,opacity:.75}),
+  mhose:std({color:col('#1b1d20'),roughness:.5,envMapIntensity:.6}),
   body:std({color:col('#24272a'),roughness:.45,metalness:.4,envMapIntensity:.9}),
   clear:std({color:col('#dfeee8'),transparent:true,opacity:.16,roughness:.08,side:2,depthWrite:false}),
   green:std({color:col('#4c8a55'),transparent:true,opacity:.62,roughness:.08,metalness:.1})
@@ -858,21 +982,37 @@ u.glow=[M.mylar,M.mylarS];u.leds=[M.board,M.strip];
 
  /* heaters. Outside ones blow through a port in the wall by a ribbed hose. "at" runs back to front on a side wall, and left to right on the front or back. */
  const WALL={right:[1,0,0,1],left:[-1,0,0,1],back:[0,-1,1,0],front:[0,1,1,0]};
- function heat(u,g,M){const a=u.area;for(const q of a.heaters||[]){const[nx,nz,tx,tz]=WALL[q.wall],L=tx?a.w:a.d,s=Math.max(-(L/2-q.w/2-1),Math.min(L/2-q.w/2-1,(q.at/100-.5)*L)),wx=nx*a.w/2+tx*s,wz=nz*a.d/2+tz*s,k=q.inside?-1:1,off=q.gap+q.d/2,H=new T.Group();
-  H.position.set(wx+nx*off*k,0,wz+nz*off*k);H.rotation.y=Math.atan2(-nx,-nz);
-  /* the box faces the wall from outside, and faces the room from inside */
-  if(q.inside)H.rotation.y+=Math.PI;const{w,d,h}=q;
+ const devs=a=>[...(a.heaters||[]).map(q=>[q,'heat']),...(a.humidifiers||[]).map(q=>[q,'mist'])];
+ /* a heater: vents on both faces, its display on top and a round outlet facing the hose */
+ function heaterBody(H,q,M){const{w,d,h}=q;
   H.add(box(w,h-.6,d,M.heat,0,h/2+.3,0),box(w*.82,.6,d*.82,M.joint,0,.3,0),box(w*.94,.25,d*.94,M.heat,0,h-.18,0));
   for(let i=0;i<5;i++)for(const z of[1,-1])H.add(box(w*.62,.28,.2,M.joint,0,h*.22+i*h*.07,z*(d/2+.02)));
   H.add(box(Math.min(2.6,w*.3),.12,Math.min(1.2,d*.3),M.disp,w*.2,h+.02,0));
-  const oy=h*.72,R=1.18;H.add(cyl(R+.25,1.4,M.joint,'z',-w*.12,oy,d/2+.7));g.add(H);
+  const oy=h*.72,R=1.18;H.add(cyl(R+.25,1.4,M.joint,'z',-w*.12,oy,d/2+.7));return{sp:new T.Vector3(-w*.12,oy,d/2+1.4),R,up:false}}
+ /* a humidifier: a tall tank with its screen on the side you see, and the mist outlet on top */
+ function mistBody(H,q,M,out){const{w,d,h}=q,f=out?-1:1;
+  H.add(box(w,h*.16,d,M.heat,0,h*.08,0),box(w*.97,h*.7,d*.97,M.heat,0,h*.16+h*.35,0),box(w*.9,h*.14,d*.9,M.heat,0,h*.93,0));
+  H.add(box(w*.98,.25,d*.98,M.joint,0,h*.16,0),box(w*.92,.25,d*.92,M.joint,0,h*.86,0));
+  H.add(box(.12,h*.46,d*.36,M.tankwin,w*.49,h*.48,0));
+  H.add(box(w*.46,h*.09,.12,M.lcd,0,h*.08,f*(d/2+.02)));for(let i=0;i<3;i++)H.add(box(w*.08,w*.08,.14,M.joint,(i-1)*w*.13,h*.025,f*(d/2+.02)));
+  H.add(cyl(1.9,.5,M.joint,'y',0,h+.25,0),cyl(.95,out?1.6:2.6,M.heat,'y',0,h+(out?1.3:1.8),0,.8));
+  if(!out)H.add(cyl(.85,1.6,M.heat,'z',0,h+3.3,.7));
+  return{sp:new T.Vector3(0,h+2.1,0),R:.8,up:true}}
+ function heat(u,g,M){const a=u.area;for(const[q,kind]of devs(a)){const[nx,nz,tx,tz]=WALL[q.wall],L=tx?a.w:a.d,s=Math.max(-(L/2-q.w/2-1),Math.min(L/2-q.w/2-1,(q.at/100-.5)*L)),wx=nx*a.w/2+tx*s,wz=nz*a.d/2+tz*s,k=q.inside?-1:1,off=q.gap+q.d/2,H=new T.Group();
+  H.position.set(wx+nx*off*k,0,wz+nz*off*k);H.rotation.y=Math.atan2(-nx,-nz);
+  /* a heater faces the wall from outside, and the room from inside */
+  if(q.inside)H.rotation.y+=Math.PI;
+  const o=kind==='heat'?heaterBody(H,q,M):mistBody(H,q,M,!q.inside),R=o.R;g.add(H);
   if(q.inside)continue;
   /* the hose, from the outlet to the port, with a gentle droop */
-  H.updateMatrixWorld(true);const sp=new T.Vector3(-w*.12,oy,d/2+1.4).applyMatrix4(H.matrix),sl=u.kind==='tent'?Math.min(4,q.gap*.5+1):.9,ep=new T.Vector3(wx+nx*sl,q.y,wz+nz*sl),n=new T.Vector3(nx,0,nz),fl=Math.max(sl+1,q.gap*.55),up=ep.y>sp.y+3;
+  H.updateMatrixWorld(true);const sp=o.sp.clone().applyMatrix4(H.matrix),sl=u.kind==='tent'?Math.min(4,q.gap*.5+1):.9,ep=new T.Vector3(wx+nx*sl,q.y,wz+nz*sl),n=new T.Vector3(nx,0,nz),fl=Math.max(sl+1,q.gap*.55),up=ep.y>sp.y+3;
   /* out of the outlet, along the floor or up, then level into the port */
-  const pts=[sp,sp.clone().addScaledVector(n,-1.2)];if(up)pts.push(new T.Vector3(wx+nx*fl,sp.y+(ep.y-sp.y)*.45,wz+nz*fl));else{const m=sp.clone().lerp(ep,.5);m.y=Math.min(sp.y,ep.y)-Math.min(3,q.gap*.25);pts.push(m)}pts.push(new T.Vector3(wx+nx*(sl+Math.min(2.2,q.gap*.3)),ep.y,wz+nz*(sl+Math.min(2.2,q.gap*.3))),ep);
+  const pts=[sp,o.up?sp.clone().setY(sp.y+2.5):sp.clone().addScaledVector(n,-1.2)];
+  if(o.up)pts.push(new T.Vector3(wx+nx*fl,Math.max(sp.y+3.5,ep.y+(sp.y>ep.y?2:0)),wz+nz*fl).lerp(pts[1],.35));
+  else if(up)pts.push(new T.Vector3(wx+nx*fl,sp.y+(ep.y-sp.y)*.45,wz+nz*fl));else{const m=sp.clone().lerp(ep,.5);m.y=Math.min(sp.y,ep.y)-Math.min(3,q.gap*.25);pts.push(m)}
+  pts.push(new T.Vector3(wx+nx*(sl+Math.min(2.2,q.gap*.3)),ep.y,wz+nz*(sl+Math.min(2.2,q.gap*.3))),ep);
   const cv=new T.CatmullRomCurve3(pts),len=cv.getLength(),tb=new T.TubeGeometry(cv,48,R,14,false),uv=tb.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*len/.45);
-  const ho=new T.Mesh(tb,M.hose);ho.castShadow=ho.receiveShadow=true;g.add(ho);
+  const ho=new T.Mesh(tb,kind==='heat'?M.hose:M.mhose);ho.castShadow=ho.receiveShadow=true;g.add(ho);
   /* the port: a fabric sleeve on a tent, a ring on anything else */
   const pq=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),n),put=(o,at)=>{o.position.set(wx+nx*at,q.y,wz+nz*at);o.quaternion.copy(pq);g.add(o)};
   put(cyl(R+.75,.5,M.trim,'y',0,0,0,R+.65),.25);if(u.kind==='tent')put(cyl(R+.1,sl,M.fabric,'y',0,0,0,R+.35),sl/2)}}

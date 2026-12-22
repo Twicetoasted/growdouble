@@ -16,9 +16,35 @@ You can keep running GrowDouble in Termux. The app passes each reading to it as 
 1. Open the GrowDouble app and go to **Setup**, then **Hygrometers**.
 2. Tap **Allow Bluetooth** and allow **Nearby devices**. On Android 11 and older this is the Location permission, and Location has to be on. GrowDouble never works out where the phone is.
 3. Within a minute or two, each hygrometer in range shows up with its reading.
-4. Give it a name and choose the grow area it sits in. If it has the cable probe, choose where the probe is too. It can be in a different area, such as a cabinet next to the tent.
+4. Give it a name and choose the grow area it sits in. In a cabinet with several chambers you can pick the chamber. If it has the cable probe, choose where the probe is too. It can be in a different area or chamber.
 
 The reading then shows at the top of that area on the Plants tab. Tap it for the charts.
+
+## Where the readings show up
+
+- **Plants tab.** Each system shows its space's temperature, humidity and VPD, marked *high* or *low* when VPD is outside the range for its plants. Tap it for the climate page.
+- **Climate page.** The range to aim for, a summary of the last 24 hours with lights on and off apart, suggested settings, and charts for a day, week or month with the target range shaded. **Add leaf color** puts the color of the camera boxes in that space underneath, on the same dates. Drag across any chart to read them all at one moment.
+- **Camera page.** Under *Color over time*, **Add climate** shows the hygrometer of that box's space on the same dates as the color.
+- **Care tab.** A *Climate* section for every space with a hygrometer. Problems in spaces with plants also appear under *Needs attention*.
+- **Color warnings** mention the climate when it may be part of the cause, such as dry air with browning, or cold nights with purpling.
+
+## Targets and settings
+
+GrowDouble aims for the stage most of the plants in a space are at, using common grow-guide ranges for air VPD:
+
+| Stage | VPD | Lights on | Lights off | Humidity |
+|---|---|---|---|---|
+| Clones | 0.4–0.8 kPa | 72–79 °F | 68–75 °F | 70–85% |
+| Seedlings | 0.4–0.8 kPa | 72–79 °F | 68–75 °F | 65–80% |
+| Vegetative | 0.8–1.2 kPa | 72–82 °F | 64–75 °F | 55–70% |
+| Flowering, weeks 1–5 | 1.0–1.5 kPa | 68–79 °F | 63–72 °F | 45–60% |
+| Flowering, week 6 on | 1.2–1.6 kPa | 64–75 °F | 61–70 °F | 35–50% |
+| Fruiting | 0.8–1.2 kPa | 70–81 °F | 61–70 °F | 50–70% |
+
+- **Humidifier.** Add it to its grow area in Setup (Humidifiers). GrowDouble suggests the humidity to set, worked out from your usual lights-on temperature, rounded to 5% for controllers like the CLOUDFORGE T3's. If its controls can aim for a VPD, it suggests that too. A humidifier only adds moisture, so when the air is too humid the advice is to turn it down and add air flow.
+- **Heater.** Suggests the lowest temperature to hold at night.
+- **Day and night** come from the light times of a camera that sees the space. Without one, the whole day is judged as lights on.
+- In a cabinet with several chambers, a heater or humidifier counts for the chamber at its port's height, or the bottom one if it stands inside.
 
 ## Good to know
 
@@ -26,6 +52,8 @@ The reading then shows at the top of that area on the Plants tab. Tap it for the
 - A reading is kept about once a minute, in `sensors` inside GrowDouble's data folder, one file a day.
 - VPD (vapour pressure deficit) is worked out from the air temperature and humidity, the same way the VIVOSUN app does it. It doesn't allow for leaf temperature.
 - To show °C instead of °F, or the other way round, use the button under the charts.
+- **Correct its readings** adds a fixed amount to new readings, if one hygrometer reads differently from another placed right next to it.
+- **Download readings** saves every reading as a spreadsheet (CSV).
 - **Forget this one** deletes the hygrometer and all its readings.
 
 ## Sending readings from something else

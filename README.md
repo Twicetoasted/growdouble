@@ -11,10 +11,11 @@ No account, no subscription, no cloud.
 | ![A room built from its size](docs/images/room.png) | ![A plant's page](docs/images/plant.png) | ![The setup guide](docs/images/guide.png) |
 
 - **Any space.** Tents, cabinets and whole rooms, built from the sizes you type in.
-- **Any system.** Reservoirs, cloners, pots, rails and flood tables. Add heaters too, inside or ducted in from outside.
+- **Any system.** Reservoirs, cloners, pots, rails and flood tables. Add heaters and humidifiers too, inside or ducted in from outside.
 - **Every plant.** Stage, moves, clones, notes and heights, with a timeline.
 - **Cameras.** Scheduled photos, leaf color charts, height from a ruler, and timelapses.
 - **Care.** Water changes, pH, EC and temperature, with reminders.
+- **Climate.** Temperature, humidity and VPD from a Bluetooth hygrometer, charted next to leaf color, with targets for each stage and suggested humidifier and heater settings. Needs the Android app, see [Hygrometers](docs/hygrometers.md).
 
 ## What you need
 

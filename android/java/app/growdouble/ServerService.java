@@ -31,14 +31,16 @@ import java.util.zip.ZipInputStream;
 public class ServerService extends Service {
   static final int PORT = 8791; /* one above the Termux version, so both can run on one phone */
   private static final String STOP = "app.growdouble.STOP", CHANNEL = "running";
+  static final String BT = "app.growdouble.BT";
   private boolean started;
   private PowerManager.WakeLock awake;
   private WifiManager.WifiLock wifi;
 
   private static native int run(String[] args, String[] env, String log);
 
-  static void start(Context c) {
-    Intent i = new Intent(c, ServerService.class);
+  static void start(Context c) { start(c, null); }
+  static void start(Context c, String action) {
+    Intent i = new Intent(c, ServerService.class).setAction(action);
     if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
   }
   static File log(Context c) { return new File(c.getFilesDir(), "growdouble.log"); }
@@ -51,6 +53,7 @@ public class ServerService extends Service {
       stopForeground(true); stopSelf(); android.os.Process.killProcess(android.os.Process.myPid());
       return START_NOT_STICKY;
     }
+    Hygro.kick(this); /* also when the screen asks again after Bluetooth was allowed */
     if (!started) { started = true; hold(); new Thread(null, new Runnable() { @Override public void run() { serve(); } }, "node", 4 << 20).start(); }
     return START_STICKY;
   }
