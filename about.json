@@ -1,14 +1,21 @@
 {
   "name": "GrowDouble",
-  "version": "2.2",
+  "version": "2.3",
   "history": [
+    {
+      "version": "2.3",
+      "date": "2026-12-21",
+      "changes": [
+        "Keeps sending photos to the same Google Drive folder after moving from an earlier version",
+        "A garden file brought in from elsewhere is tidied when the app starts",
+        "Fixes the 3D view not moving and plants not showing after moving records from an earlier version"
+      ]
+    },
     {
       "version": "2.2",
       "date": "2026-12-21",
       "changes": [
-        "Heaters for any grow area, inside or outside with a hose through a port",
-        "Keeps sending photos to the same Google Drive folder after moving from an earlier version",
-        "A garden file brought in from elsewhere is tidied when the app starts"
+        "Heaters for any grow area, inside or outside with a hose through a port"
       ]
     },
     {
