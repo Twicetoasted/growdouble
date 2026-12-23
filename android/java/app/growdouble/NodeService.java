@@ -13,6 +13,9 @@ public class NodeService extends Service {
   private boolean started;
   @Override public IBinder onBind(Intent i) { return null; }
   @Override public int onStartCommand(Intent i, int flags, int id) {
+    /* Android asks for this on every start. A quiet notification of its own, so it doesn't take the listening service's away when this process ends. */
+    try { if (Build.VERSION.SDK_INT >= 34) startForeground(2, ServerService.serverCard(this), 1 << 30); else startForeground(2, ServerService.serverCard(this)); }
+    catch (RuntimeException e) { ServerService.note(ServerService.log(this), "GrowDouble's server runs without its own notification: " + e); }
     if (!started) { started = true; new Thread(null, new Runnable() { @Override public void run() { serve(); } }, "node", 4 << 20).start(); }
     return START_NOT_STICKY;
   }
@@ -29,9 +32,11 @@ public class NodeService extends Service {
         done.delete(); ServerService.wipe(app); ServerService.wipe(libs);
         ServerService.unzip(this, "app.zip", app); ServerService.unzip(this, "fflib.zip", libs);
         ServerService.write(done, mark);
+        ServerService.note(log, "Unpacked the app's files");
       }
       String nat = getApplicationInfo().nativeLibraryDir;
       System.loadLibrary("c++_shared"); System.loadLibrary("node"); System.loadLibrary("growdouble");
+      ServerService.note(log, "Node is loaded, starting the server");
       int code = ServerService.run(new String[] {"node", new File(app, "server.js").getPath()}, new String[] {
           "HOME", files.getPath(), "TMPDIR", getCacheDir().getPath(), "GROWDOUBLE_DATA", new File(files, "growdouble-data").getPath(),
           "GROWDOUBLE_HOST", "apk", "PORT", "" + ServerService.PORT, "TZ", TimeZone.getDefault().getID(),

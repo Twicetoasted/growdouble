@@ -27,7 +27,9 @@
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Takes plant photos from the user's own Wi-Fi cameras on a schedule, listens for the user's Bluetooth hygrometers, and serves the app's screens"/>
     </service>
     <!-- Node runs in a process of its own, so if it stops, Bluetooth listening in the one above carries on -->
-    <service android:name=".NodeService" android:process=":node" android:exported="false"/>
+    <service android:name=".NodeService" android:process=":node" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Runs the app's own server for its screens and the user's photos"/>
+    </service>
     <receiver android:name=".BootReceiver" android:exported="false">
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
     </receiver>

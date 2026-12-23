@@ -1,7 +1,15 @@
 {
  "name": "GrowDouble",
- "version": "2.19",
+ "version": "2.20",
  "history": [
+  {
+   "version": "2.20",
+   "date": "2026-12-23",
+   "changes": [
+    "On Android, the app's own server runs as a foreground service, so Android doesn't pause or end it. A quiet second notification, GrowDouble's server, comes with it",
+    "The Android log now says why Android ended the server each time it is started again, and how far each start got"
+   ]
+  },
   {
    "version": "2.19",
    "date": "2026-12-23",

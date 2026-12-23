@@ -62,18 +62,21 @@ public class ServerService extends Service {
   }
 
   private void show() {
-    NotificationManager m = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+    /* 1 << 30 is FOREGROUND_SERVICE_TYPE_SPECIAL_USE, which exists from Android 14 */
+    if (Build.VERSION.SDK_INT >= 34) startForeground(1, card(this), 1 << 30); else startForeground(1, card(this));
+  }
+  /** The "GrowDouble is running" notification. */
+  static Notification card(Context c) {
+    NotificationManager m = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
     Notification.Builder b;
     if (Build.VERSION.SDK_INT >= 26) {
       m.createNotificationChannel(new NotificationChannel(CHANNEL, "GrowDouble is running", NotificationManager.IMPORTANCE_LOW));
-      b = new Notification.Builder(this, CHANNEL);
-    } else b = new Notification.Builder(this);
-    PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-    PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, ServerService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
-    Notification n = b.setSmallIcon(R.drawable.ic_note).setContentTitle("GrowDouble is running").setContentText("Photos are taken on schedule. Tap to open.")
+      b = new Notification.Builder(c, CHANNEL);
+    } else b = new Notification.Builder(c);
+    PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+    PendingIntent stop = PendingIntent.getService(c, 1, new Intent(c, ServerService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+    return b.setSmallIcon(R.drawable.ic_note).setContentTitle("GrowDouble is running").setContentText("Photos are taken on schedule. Tap to open.")
         .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Stop", stop).build()).build();
-    /* 1 << 30 is FOREGROUND_SERVICE_TYPE_SPECIAL_USE, which exists from Android 14 */
-    if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, 1 << 30); else startForeground(1, n);
   }
 
   /* every minute: if neither copy of GrowDouble answers, start this app's own, with a growing wait after each failure */
@@ -85,13 +88,21 @@ public class ServerService extends Service {
       boolean termux = answers(8790), own = answers(PORT), now = System.currentTimeMillis() >= next;
       if (own) fails = 0;
       if (!termux && !own && now) {
+        exits(); /* why the last copy ended, if Android says */
         if (fails > 0) note(log(ServerService.this), "GrowDouble isn't answering, so it is being started again (try " + (fails + 1) + ")");
-        try { startService(new Intent(ServerService.this, NodeService.class)); } catch (RuntimeException e) { note(log(ServerService.this), "Could not start GrowDouble: " + e); }
+        startNode();
         next = System.currentTimeMillis() + Math.min(30, 1L << Math.min(fails, 5)) * 60000; fails++;
       }
     } });
     loop.postDelayed(this, 60000);
   } };
+  /* As a foreground service, so Android doesn't pause or end Node's process while the phone sleeps. If Android refuses that, as a plain one. */
+  private void startNode() {
+    Intent i = new Intent(this, NodeService.class);
+    try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); return; }
+    catch (RuntimeException e) { note(log(this), "GrowDouble couldn't start in the foreground, so it starts normally: " + e); }
+    try { startService(i); } catch (RuntimeException e) { note(log(this), "Could not start GrowDouble: " + e); }
+  }
   static boolean answers(int port) {
     java.net.HttpURLConnection c = null;
     try { c = (java.net.HttpURLConnection) new java.net.URL("http://127.0.0.1:" + port + "/about.json").openConnection(); c.setConnectTimeout(1500); c.setReadTimeout(4000); return c.getResponseCode() == 200; }
@@ -99,7 +110,7 @@ public class ServerService extends Service {
   }
 
   /** Writes why Android ended the app's processes since last time, so a crash or a kill shows up in the log. */
-  private void exits() {
+  private synchronized void exits() {
     if (Build.VERSION.SDK_INT < 30) return;
     File seen = new File(getFilesDir(), "exits-seen"); long last = 0; try { last = Long.parseLong(read(seen).trim()); } catch (NumberFormatException e) { /* first time */ }
     long top = last;
@@ -156,6 +167,15 @@ public class ServerService extends Service {
         try (OutputStream o = new FileOutputStream(f)) { for (int n; (n = z.read(buf)) > 0; ) o.write(buf, 0, n); }
       }
     }
+  }
+  /** A quiet notification for the server's own process. Android needs one to keep that process running; it sits folded under the one above. */
+  static Notification serverCard(Context c) {
+    if (Build.VERSION.SDK_INT < 26) return card(c);
+    NotificationManager m = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+    m.createNotificationChannel(new NotificationChannel("server", "GrowDouble's server", NotificationManager.IMPORTANCE_MIN));
+    PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+    return new Notification.Builder(c, "server").setSmallIcon(R.drawable.ic_note).setContentTitle("GrowDouble's server").setContentText("Serves the app's screens and photos.")
+        .setContentIntent(open).setOngoing(true).build();
   }
   static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File c : l) wipe(c); f.delete(); }
   /** Adds a line to the log, with the date and time. Both processes write to it. */
