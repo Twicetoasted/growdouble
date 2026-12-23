@@ -1,7 +1,14 @@
 {
   "name": "GrowDouble",
-  "version": "2.16",
+  "version": "2.17",
   "history": [
+    {
+      "version": "2.17",
+      "date": "2026-12-22",
+      "changes": [
+        "A Remove button on every heater and humidifier in the Climate tab and setup step 10, with Undo"
+      ]
+    },
     {
       "version": "2.16",
       "date": "2026-12-22",

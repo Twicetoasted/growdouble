@@ -589,7 +589,7 @@ Object.assign(DO,{
  paste:()=>{const v=GD.parseSize($('size-paste').value);if(!v)return toast('No size found in that text. It needs numbers like 48 x 24 x 72.');commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=v;if(v[2])a.h=v[2]},`Size set to ${v.map(n=>n1(n)).join(' × ')} in`)},
  swap:()=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=[a.d,a.w]}),
  devadd:b=>commit(g=>{const a=g.areas.find(a=>a.id===(b.dataset.area||page.id)),k=b.dataset.k,N=GD.normalize({areas:[{...a,[k]:[...(a[k]||[]),{}]}]}).areas[0],n=N[k][N[k].length-1],taken=[...N.heaters,...N.humidifiers].filter(d=>d!==n&&!d.inside&&d.wall===n.wall).map(d=>d.at),far=x=>Math.min(999,...taken.map(t=>Math.abs(t-x))),at=[50,20,80,35,65].sort((x,y)=>far(y)-far(x))[0];a[k]=[...(a[k]||[]),{...(b.dataset.chamber?{chamber:b.dataset.chamber}:{}),at}]},b.dataset.area?(b.dataset.k==='heaters'?'Heater added':'Humidifier added'):''),
- devdel:b=>commit(g=>{const a=g.areas.find(a=>a.id===page.id),k=b.dataset.k;a[k].splice(+b.dataset.v,1)},b.dataset.k==='heaters'?'Heater removed':'Humidifier removed'),
+ devdel:b=>{const id=b.dataset.area||page.id,k=b.dataset.k,i=+b.dataset.v,q=(garden.areas.find(a=>a.id===id)||{})[k];if(!q||!q[i])return;commit(g=>{g.areas.find(a=>a.id===id)[k].splice(i,1)},`${q[i].name} removed`)},
  areadel:()=>{if(armed!=='area'){armed='area';return render(true)}const id=page.id,n=garden.areas.find(a=>a.id===id).name;armed='';page=guide&&guide.on?{k:'guide'}:{k:'home'};sel=null;commit(g=>g.areas=g.areas.filter(a=>a.id!==id),`${n} removed`)}
 });
 /* ───────── Hygrometers and climate. Readings arrive from the Android app over Bluetooth, about once a minute ───────── */
@@ -730,7 +730,7 @@ const recFor=(a,key,q)=>{for(const k of climKeys()){const sp=spaceOf(k);if(!sp||
 function devGroup(a,lvl){const c=lvl==null?null:a.chambers[lvl];
  const l=[...(a.humidifiers||[]).map((q,i)=>['humidifiers',q,i,'Humidifier']),...(a.heaters||[]).map((q,i)=>['heaters',q,i,'Heater'])].filter(([,q])=>lvl==null||roomOf(a,q)===lvl);
  const ch=c?` data-chamber="${c.id}"`:'',full=k=>(a[k]||[]).length>=4;
- return (l.length?l.map(([k,q,i,w])=>`<div class="sysb"><p class="line" style="border:0"><b>${esc(q.name)}</b><span>${w}, ${q.inside?'inside':'outside with a hose'}, ${q.wall} side</span></p>${devSet(a,k,i,recFor(a,k,q))}</div>`).join(''):`<p class="s">No heater or humidifier ${c?'for this chamber':'here'} yet.</p>`)
+ return (l.length?l.map(([k,q,i,w])=>`<div class="sysb"><p class="line" style="border:0"><b>${esc(q.name)}</b><span>${w}, ${q.inside?'inside':'outside with a hose'}, ${q.wall} side</span></p>${devSet(a,k,i,recFor(a,k,q))}<div class="row" style="margin:4px 0 0"><button class="del" data-a="devdel" data-k="${k}" data-v="${i}" data-area="${a.id}" aria-label="Remove ${esc(q.name)} from ${esc(a.name)}">Remove</button></div></div>`).join(''):`<p class="s">No heater or humidifier ${c?'for this chamber':'here'} yet.</p>`)
   +`<div class="row">${full('humidifiers')?'':`<button data-a="devadd" data-k="humidifiers" data-area="${a.id}"${ch}>Add a humidifier</button>`}${full('heaters')?'':`<button data-a="devadd" data-k="heaters" data-area="${a.id}"${ch}>Add a heater</button>`}${l.length?`<button data-a="editdev" data-v="${a.id}">Where they stand</button>`:''}</div>`}
 const multi=a=>a.kind==='cabinet'&&a.chambers.length>1;
 /* a cabinet with several chambers lists each chamber on its own */
