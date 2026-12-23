@@ -1,7 +1,15 @@
 {
  "name": "GrowDouble",
- "version": "2.21",
+ "version": "2.22",
  "history": [
+  {
+   "version": "2.22",
+   "date": "2026-12-23",
+   "changes": [
+    "Fixes the Android app's own server, which stopped as soon as it started: one line naming Google Drive folders needed Unicode tables that the app's Node doesn't have. Phones without Termux can now run GrowDouble on their own",
+    "A test keeps that kind of code out of the server"
+   ]
+  },
   {
    "version": "2.21",
    "date": "2026-12-23",
