@@ -47,7 +47,7 @@ GrowDouble aims for the stage most of the plants in a space are at, using common
 - **What they're set to now.** In the Climate tab, type in each one's setting: a humidity, a VPD or a temperature, and a humidifier's mist level. The advice then starts from there. It says how far to raise or lower a setting, or that a device is already set right but isn't keeping up (with what to check). **Use this** copies a suggestion into the setting.
 - **Both in VPD mode.** A humidifier in VPD mode runs while VPD is above its target, and a heater in VPD mode runs while VPD is below its target, because warm air is drier. If the heater's target is at or above the humidifier's, both can run at once, and GrowDouble suggests targets just inside each end of the range instead.
 - **Day and night** come from the light times of a camera that sees the space. Without one, the whole day is judged as lights on.
-- In a cabinet with several chambers, a heater or humidifier counts for the chamber at its port's height, or the bottom one if it stands inside.
+- **Cabinet chambers.** In a cabinet with several chambers, such as a SuperLocker, each chamber is listed on its own in the Climate tab and in setup step 10, with its own heaters, humidifiers, readings and advice. Add one under a chamber and it belongs to that chamber: inside, it stands on that chamber's floor; outside, its hose comes in at that chamber's height. A device added before 2.15 counts for the chamber at its port's height, or the bottom one if it stands inside, until you choose a chamber for it under *Where they stand*.
 
 ## Good to know
 

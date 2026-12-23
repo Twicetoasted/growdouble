@@ -43,3 +43,12 @@ test('humidifiers: defaults, limits, and the places a hygrometer can be', () => 
   assert.deepStrictEqual(g.areas[1].humidifiers, []);
   assert.deepStrictEqual(G.spaces(g).map(s => s.name), ['Tent', 'Locker', 'Locker, Top', 'Locker, Bottom']);
 });
+
+test('a cabinet chamber can have its own humidifier, with its port kept in that chamber', () => {
+  const G = require('../lib/garden.js'), A = require('../lib/alerts.js');
+  const g = G.normalize({areas: [{kind: 'cabinet', name: 'Locker', w: 15, d: 24, h: 66, chambers: [{name: 'Cloning chamber', h: 16}, {name: 'Main chamber', h: 46}]}]}), a = g.areas[0], top = a.chambers[0].id;
+  const g2 = G.normalize({areas: [{...a, humidifiers: [{chamber: top}, {chamber: top, y: 10}, {y: 20}, {chamber: 'nope'}]}]}), m = g2.areas[0].humidifiers;
+  assert.deepStrictEqual(G.spanOf(a, 0), [50, 66]); assert.deepStrictEqual(G.spanOf(a, 1), [4, 50]);
+  assert.deepStrictEqual(m.map(h => [h.chamber, h.y]), [[top, 58], [top, 58], ['', 20], ['', 20]]);
+  assert.deepStrictEqual(m.map(h => A.roomOf(g2.areas[0], h)), [0, 0, 1, 1]);
+});
