@@ -151,7 +151,7 @@ function adopt(g){
  /* anything without a place yet stands to the right of the rest */
  let edge=Math.max(...UNITS.filter(u=>u.x!==null).map(u=>u.x+footW(u)/2),-Infinity);
  /* room the side needs for an open door and for heaters standing outside it */
- const swing=(u,wall)=>(u.kind==='room'&&u.area.door.wall===wall?u.area.door.w+8:u.kind==='cabinet'&&wall==='left'?u.w:0)+Math.max(0,...[...u.area.heaters,...u.area.humidifiers].filter(q=>q.wall===wall&&!q.inside).map(q=>q.gap+q.d+6));let last=UNITS.filter(u=>u.x!==null).sort((a,b)=>b.x+footW(b)/2-a.x-footW(a)/2)[0];
+ const swing=(u,wall)=>(u.kind==='room'&&u.area.door.wall===wall?u.area.door.w+8:u.kind==='cabinet'&&wall==='left'?u.w:0)+(l=>{if(!l.length)return 0;const side=wall==='left'||wall==='right'?u.area.d:u.area.w,fit=l.reduce((n,q)=>n+q.w+1,0)<=side-2;return Math.max(...l.map(q=>q.gap+q.d+6))+(fit?0:l.slice(1).reduce((n,q)=>n+q.d+2,0))})([...u.area.heaters,...u.area.humidifiers].filter(q=>q.wall===wall&&!q.inside));let last=UNITS.filter(u=>u.x!==null).sort((a,b)=>b.x+footW(b)/2-a.x-footW(a)/2)[0];
  for(const u of UNITS)if(u.x===null){u.x=last?Math.round(edge+Math.max(u.kind==='room'||last.kind==='room'?26:16,swing(last,'right')+swing(u,'left')+4)+footW(u)/2):0;edge=u.x+footW(u)/2;last=u}
  RES=GD.systems(g).map(s=>({...s,W:s.w,D:s.d,sites:s.sites.map(q=>({...q,wx:q.x,wz:q.z}))}));
  sel=sel&&UNITS.find(u=>u.id===sel.id)||null;G&&G.rebuild()}
@@ -547,6 +547,7 @@ function devSection(a,key,un){const[T,w,none]=DEVW[key],l=a[key]||[],hu=un==='ft
   <div class="two">${fld(I+'-name','Name',inp(I+'-name','text',q.name,`data-g="${P}name" data-t="t" maxlength="40" autocomplete="off"`))}${selIn(P+'inside','Where it stands',[['false','Outside, with a hose'],['true','Inside']],String(q.inside))}</div>
   <div class="two">${selIn(P+'wall','Side, seen from the front',[['right','Right'],['left','Left'],['back','Back'],['front','Front']],q.wall)}${q.inside?'':lenIn(P+'y','Port height',q.y,hu)}</div>
   ${fld(I+'-at',side?'Along that side, back to front':'Along that side, left to right',inp(I+'-at','range',q.at,`data-g="${P}at" data-t="n" min="0" max="100" step="1"`))}
+  ${key==='humidifiers'?selIn(P+'model','Model',Object.entries(GD.MISTERS).map(([k,m])=>[k,m.name]),q.model):''}
   ${multi(a)?selIn(P+'chamber','Which chamber it serves',[['','The one at its port’s height'],...a.chambers.map(c=>[c.id,c.name])],q.chamber||''):''}
   <div class="two">${lenIn(P+'gap','Distance from the wall',q.gap,hu)}${key==='humidifiers'?selIn(P+'vpd','Its controls',[['true','Humidity and VPD'],['false','Humidity only']],String(q.vpd)):'<div></div>'}</div>
   <details class="more"><summary>Size</summary><div class="three">${lenIn(P+'w','Width',q.w,hu)}${lenIn(P+'h','Height',q.h,hu)}${lenIn(P+'d','Depth',q.d,hu)}</div></details>
@@ -561,6 +562,7 @@ function setField(el){const[who,...path]=el.dataset.g.split('.'),un=unitOf(garde
   if(key==='count'){const n=+v;while(o.chambers.length<n)o.chambers.unshift({h:12,light:{type:'bars',rows:2},systems:[]});const lost=o.chambers.length-n;if(lost>0){const keep=o.chambers.filter(c=>c.systems.length),empty=o.chambers.filter(c=>!c.systems.length);for(let i=0;i<lost;i++){const c=empty.pop()||keep.pop();o.chambers.splice(o.chambers.indexOf(c),1)}}o.chambers.forEach(c=>{if(/^(Main|Top|Middle|Bottom) chamber$/.test(c.name))delete c.name});return}
   if(who==='z'&&key==='h'){const a=g.areas.find(a=>a.id===page.id),rest=a.chambers.filter((_,i)=>i!==edz),room=a.h-2-a.chambers.length;v=Math.max(8,Math.min(room-8*rest.length,v));const sum=rest.reduce((n,c)=>n+c.h,0);rest.forEach(c=>c.h=c.h*(room-v)/sum);o.h=v;return}
   if(who==='s'&&key==='type'){const named=o.name!==GD.SYSTEMS[o.type].name;const{id,x,z,name}=o;for(const k in o)delete o[k];Object.assign(o,{id,x,z,type:v},named?{name}:{});return}
+  if(key==='model'){let q=o;for(const k of path.slice(0,-1))q=q[k];q.model=v;delete q.w;delete q.d;delete q.h;return}
   if(who==='s'&&key==='cols')o.w*=v/o.cols;if(who==='s'&&key==='rows')o.d*=v/o.rows;
   let q=o;for(const k of path.slice(0,-1))q=q[k];q[key]=v});
  const now=find(garden);if(!now)return;let got=now;for(const k of path)got=got&&got[k];
@@ -586,12 +588,12 @@ Object.assign(DO,{
  kind:b=>{const k=b.dataset.v;edz=0;commit(g=>{const a=g.areas.find(a=>a.id===page.id);if(a.kind===k)return;const z=GD.zones(a),all=z.flatMap(q=>q.systems),D=GD.KINDS[k];if(a.name===KNAME(a.kind))a.name=KNAME(k);if(a.w<D.w[0]||a.w>D.w[1]||a.d>D.d[1]||k==='cabinet'||a.kind==='cabinet')if(!all.length)[a.w,a.d,a.h]=D.def;if(k==='room')a.unit=a.unit||'ft';a.light=z[0].light;a.systems=all;if(k==='cabinet')a.chambers=[{light:z[0].light,systems:all}];else delete a.chambers;a.kind=k;delete a.door;delete a.notch})},
  paste:()=>{const v=GD.parseSize($('size-paste').value);if(!v)return toast('No size found in that text. It needs numbers like 48 x 24 x 72.');commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=v;if(v[2])a.h=v[2]},`Size set to ${v.map(n=>n1(n)).join(' × ')} in`)},
  swap:()=>commit(g=>{const a=g.areas.find(a=>a.id===page.id);[a.w,a.d]=[a.d,a.w]}),
- devadd:b=>commit(g=>{const a=g.areas.find(a=>a.id===(b.dataset.area||page.id)),k=b.dataset.k;a[k]=[...(a[k]||[]),b.dataset.chamber?{chamber:b.dataset.chamber}:{}]},b.dataset.area?(b.dataset.k==='heaters'?'Heater added':'Humidifier added'):''),
+ devadd:b=>commit(g=>{const a=g.areas.find(a=>a.id===(b.dataset.area||page.id)),k=b.dataset.k,N=GD.normalize({areas:[{...a,[k]:[...(a[k]||[]),{}]}]}).areas[0],n=N[k][N[k].length-1],taken=[...N.heaters,...N.humidifiers].filter(d=>d!==n&&!d.inside&&d.wall===n.wall).map(d=>d.at),far=x=>Math.min(999,...taken.map(t=>Math.abs(t-x))),at=[50,20,80,35,65].sort((x,y)=>far(y)-far(x))[0];a[k]=[...(a[k]||[]),{...(b.dataset.chamber?{chamber:b.dataset.chamber}:{}),at}]},b.dataset.area?(b.dataset.k==='heaters'?'Heater added':'Humidifier added'):''),
  devdel:b=>commit(g=>{const a=g.areas.find(a=>a.id===page.id),k=b.dataset.k;a[k].splice(+b.dataset.v,1)},b.dataset.k==='heaters'?'Heater removed':'Humidifier removed'),
  areadel:()=>{if(armed!=='area'){armed='area';return render(true)}const id=page.id,n=garden.areas.find(a=>a.id===id).name;armed='';page=guide&&guide.on?{k:'guide'}:{k:'home'};sel=null;commit(g=>g.areas=g.areas.filter(a=>a.id!==id),`${n} removed`)}
 });
 /* ───────── Hygrometers and climate. Readings arrive from the Android app over Bluetooth, about once a minute ───────── */
-let climGot=0,sens={},listen=null,day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
+let climGot=0,week7={},gotWeek={},sens={},listen=null,day24={},got24={},climDays=1,climPts=null,climKey='',climCharts={},leafRows=null,leafKey='';
 let leafOn=(()=>{try{return localStorage.getItem('gd-leaf')==='1'}catch(e){return false}})();
 let tempU=(()=>{try{return localStorage.getItem('gd-temp')}catch(e){return null}})()||(/^en-(US|LR)|^my/.test(navigator.language||'')?'F':'C');
 const toU=c=>tempU==='F'?c*9/5+32:c,deg=c=>Math.round(toU(c))+'°'+tempU,deg1=c=>Math.round(toU(c)*10)/10+'°'+tempU,diff=c=>(tempU==='F'?Math.round(c*1.8):Math.round(c*10)/10)+' °'+tempU;
@@ -608,10 +610,10 @@ const airFor=r=>airAt(keyOf(r))||airAt(r.unit);
 const camList=()=>Object.entries(cams).map(([id,c])=>({id,...c})),actives=()=>mine().map(([,p])=>p);
 const info=key=>GA.spaceInfo(garden,actives(),camList(),key);
 const roomOf=GA.roomOf;
-const judge=key=>GA.judge({garden,plants:actives(),cams:camList(),sensors:sens,pts:day24,deg,diff},key);
+const judge=key=>GA.judge({garden,plants:actives(),plantsById:Object.fromEntries(mine()),seen,cams:camList(),sensors:sens,pts:day24,week:week7,deg,diff},key);
 const climKeys=()=>GA.climKeys(garden,sens);
 /* the last day of every hygrometer, for the advice. Fetched at most every 10 minutes each. */
-async function pull24(force){let any=false;for(const s of Object.values(sens)){if(!force&&got24[s.id]&&Date.now()-got24[s.id]<6e5)continue;got24[s.id]=Date.now();try{const r=await fetch(`/api/sensors/${s.id}/history?days=1`);if(r.ok){day24[s.id]=await r.json();any=true}}catch(e){}}
+async function pull24(force){let any=false;for(const s of Object.values(sens)){if(force||!gotWeek[s.id]||Date.now()-gotWeek[s.id]>18e5){gotWeek[s.id]=Date.now();try{const r=await fetch(`/api/sensors/${s.id}/history?days=7`);if(r.ok){week7[s.id]=await r.json();any=true}}catch(e){}}if(!force&&got24[s.id]&&Date.now()-got24[s.id]<6e5)continue;got24[s.id]=Date.now();try{const r=await fetch(`/api/sensors/${s.id}/history?days=1`);if(r.ok){day24[s.id]=await r.json();any=true}}catch(e){}}
  if(any&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form,#sens')))render()}
 setInterval(()=>{if(!document.hidden)pull24()},6e4);
 const stateOf=(v,T)=>v>T.vpd[1]+.05?'high':v<T.vpd[0]-.05?'low':'';
@@ -709,14 +711,19 @@ function climPage(){const key=page.id,q=airAt(key),I=info(key);if(!q||!I)return 
  <p class="note">VPD is worked out from the air temperature and humidity, like the hygrometer’s own app. The ranges are common grow-guide numbers, a starting point rather than a rule.</p>`}
 
 /* what a heater or humidifier is set to now, typed in by the grower, with the suggestion next to it */
-const MODES={humidifiers:[['','Not entered'],['off','Off'],['rh','A humidity'],['vpd','A VPD']],heaters:[['','Not entered'],['off','Off'],['temp','A temperature'],['vpd','A VPD']]};
+const MODES={humidifiers:[['','Not entered'],['off','Off'],['rh','Auto: a humidity'],['vpd','Auto: a VPD'],['manual','Manual: a mist level'],['cycle','Cycle: on, then off']],heaters:[['','Not entered'],['off','Off'],['temp','A temperature'],['vpd','A VPD']]};
 const recText=r=>r.mode==='rh'?r.v+'% humidity':r.mode==='vpd'?(+r.v).toFixed(1)+' kPa VPD':'at least '+deg(r.v);
 const sameSet=(r,s)=>r.mode===s.mode&&Math.abs(r.v-s.v)<(r.mode==='rh'?2:r.mode==='vpd'?.05:.4);
-function devSet(a,key,i,rec){const q=a[key][i],s=q.set||{},I=`ds-${a.id}-${key}-${i}`,D=k=>`data-ds="${a.id}|${key}|${i}|${k}"`,on=s.mode&&s.mode!=='off';
- const modes=key==='humidifiers'&&!q.vpd?MODES[key].filter(m=>m[0]!=='vpd'):MODES[key],val=s.mode==='temp'?Math.round(toU(s.v)*10)/10:s.v;
- return `<div class="two">${fld(I+'-mode','It’s set to',`<select id="${I}-mode" ${D('mode')}>${opt(modes,s.mode)}</select>`)}${on?fld(I+'-v',s.mode==='rh'?'Humidity, %':s.mode==='vpd'?'VPD, kPa':'Temperature, °'+tempU,inp(I+'-v','number',val,`${D('v')} step="${s.mode==='vpd'?0.1:1}" inputmode="decimal"`)):'<div></div>'}</div>
- ${key==='humidifiers'&&on?`<div class="two">${fld(I+'-level','Mist level, 1 to 10',inp(I+'-level','number',s.level??'',`${D('level')} min="1" max="10" step="1" inputmode="numeric"`))}<div></div></div>`:''}
- ${rec?`<p class="s" style="margin-top:0">Suggested: <b>${recText(rec)}</b>${sameSet(rec,s)?' <span class="okay">✓ That’s what it’s set to</span>':` <button class="link" data-a="userec" data-v="${a.id}|${key}|${i}|${rec.mode}|${rec.v}">Use this</button>`}</p>`:''}`}
+/* the reading where a heater or humidifier blows: its chamber's hygrometer, or else its area's */
+const devAir=(a,q)=>(multi(a)?airAt(a.id+'/'+a.chambers[roomOf(a,q)].id):null)||airAt(a.id);
+function devSet(a,key,i,rec){const q=a[key][i],s=q.set||{},I=`ds-${a.id}-${key}-${i}`,D=k=>`data-ds="${a.id}|${key}|${i}|${k}"`,mist=key==='humidifiers',auto=s.mode==='rh'||s.mode==='vpd'||s.mode==='temp';
+ const modes=mist&&!q.vpd?MODES[key].filter(m=>m[0]!=='vpd'):MODES[key],val=s.mode==='temp'?Math.round(toU(s.v)*10)/10:s.v,num=(k,lab,v,x)=>fld(`${I}-${k}`,lab,inp(`${I}-${k}`,'number',v??'',`${D(k)} ${x} inputmode="decimal"`));
+ const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),air=mist&&devAir(a,q);
+ return `<div class="two">${fld(I+'-mode','It’s set to',`<select id="${I}-mode" ${D('mode')}>${opt(modes,s.mode)}</select>`)}${auto?num('v',s.mode==='rh'?'Target humidity, %':s.mode==='vpd'?'Target VPD, kPa':'Temperature, °'+tempU,val,`step="${s.mode==='vpd'?0.1:1}"`):'<div></div>'}</div>
+ ${mist&&s.mode&&s.mode!=='off'?`<div class="two">${num('level',s.mode==='manual'||s.mode==='cycle'?'Mist level, 1 to 10':'Highest mist level, if set',s.level,'min="1" max="10" step="1"')}${s.mode==='cycle'?`<div class="two" style="gap:8px">${num('run','On, min',s.run,'min="1" max="240" step="1"')}${num('pause','Off, min',s.pause,'min="1" max="240" step="1"')}</div>`:'<div></div>'}</div>`:''}
+ ${mist?`<details class="more"><summary>Its own probe${s.off!=null?`: reads ${Math.abs(s.off)}% ${s.off>=0?'higher':'lower'}`:''}</summary><p class="s">A humidifier steers by its own probe. If that reads differently from your hygrometer, its settings land in a different place. ${air?`Type what its screen shows right now; the hygrometer here reads ${Math.round(air.h)}%.`:'Needs a hygrometer in the same space.'}</p>
+  ${air?`<div class="two">${num('probe','Its screen shows, % humidity','','min="1" max="100" step="1"')}<div></div></div>`:''}${s.off!=null?`<p class="s">Its probe reads ${Math.abs(s.off)}% ${s.off>=0?'higher':'lower'} than the hygrometer (checked ${when(s.offAt)}). Suggestions allow for that. <button class="link" data-a="noff" data-v="${a.id}|${key}|${i}">Forget this</button></p>`:''}</details>`:''}
+ ${rec?`<p class="s" style="margin-top:0">Suggested: <b>${mist&&(s.mode==='manual'||s.mode==='cycle')?'Auto at ':''}${recText(rec)}</b>${sameSet(rec,s)?' <span class="okay">✓ That’s what it’s set to</span>':` <button class="link" data-a="userec" data-v="${a.id}|${key}|${i}|${rec.mode}|${rec.v}">Use this</button>`}</p>`:''}`}
 /* the suggestion for one device, from the hygrometer of the space it serves */
 const recFor=(a,key,q)=>{for(const k of climKeys()){const sp=spaceOf(k);if(!sp||sp.area!==a)continue;const R=judge(k),d=R&&R.I[key==='heaters'?'heat':'hum'];if(d===q&&R.rec)return R.rec[key==='heaters'?'heat':'hum']}return null};
 /* heaters and humidifiers of an area, or of one chamber of a cabinet (lvl), with buttons to add more there */
@@ -750,13 +757,15 @@ const warnWith=(p,w)=>{const r=resOf(p.res),R=r&&judge((airFor(r)||{}).key||'');
 
 $('panel').addEventListener('change',e=>{const t=e.target,d=t.dataset&&t.dataset.ds;if(!d)return;const[a,k,i,f]=d.split('|');let v=t.value.trim();
  commit(g=>{const q=g.areas.find(x=>x.id===a)[k][+i],s=q.set=q.set||{};
-  if(f==='mode'){s.mode=v;const A=garden.areas.find(x=>x.id===a),r=recFor(A,k,A[k][+i]);s.v=r&&r.mode===v?r.v:{rh:60,vpd:1,temp:20}[v]??null;return}
-  if(f==='level'){s.level=v===''?null:+v;return}const n=parseFloat(v);if(!Number.isFinite(n))return;s.v=s.mode==='temp'&&tempU==='F'?(n-32)*5/9:n},'',1)});
+  if(f==='mode'){s.mode=v;const A=garden.areas.find(x=>x.id===a),r=recFor(A,k,A[k][+i]);s.v=r&&r.mode===v?r.v:{rh:60,vpd:1,temp:20}[v]??null;if(v==='manual'&&!s.level)s.level=5;if(v==='cycle'){s.run=s.run||15;s.pause=s.pause||15;s.level=s.level||5}return}
+  if(f==='level'){s.level=v===''?null:+v;return}if(f==='run'||f==='pause'){if(+v>0)s[f]=+v;return}
+  if(f==='probe'){const A=garden.areas.find(x=>x.id===a),r=devAir(A,A[k][+i]),n=+v;if(!r||!(n>0))return;s.off=Math.round(n-r.h);s.offAt=Date.now();return}const n=parseFloat(v);if(!Number.isFinite(n))return;s.v=s.mode==='temp'&&tempU==='F'?(n-32)*5/9:n},'',1)});
 $('panel').addEventListener('change',async e=>{const t=e.target,id=t.dataset&&t.dataset.s;if(!id)return;const k=t.dataset.k,v=t.value.trim();if(k==='name'&&!v)return fillSens();
  let b={[k]:v};if(k.startsWith('fix.')){const f=k.slice(4),n=+v||0;b={fix:{[f]:f[0]==='t'?n/(tempU==='F'?1.8:1):n}}}
  try{await api('/api/sensors/'+id,b)}catch(err){toast(err.message)}});
 Object.assign(DO,{
  climate:b=>{climDays=1;climKey='';leafKey='';show({k:'climate',id:b.dataset.v},'clim')},climtab:()=>show({k:'home'},'clim'),editdev:b=>editArea(b.dataset.v),
+ noff:b=>{const[a,k,i]=b.dataset.v.split('|');commit(g=>{const s=g.areas.find(x=>x.id===a)[k][+i].set||{};delete s.off;delete s.offAt},'Forgotten',1)},
  userec:b=>{const[a,k,i,mode,v]=b.dataset.v.split('|');commit(g=>{const q=g.areas.find(x=>x.id===a)[k][+i];q.set={...(q.set||{}),mode,v:+v}},'Setting saved',1)},cdays:b=>{climDays=+b.dataset.v;render(true)},
  leaf:()=>{leafOn=!leafOn;try{localStorage.setItem('gd-leaf',leafOn?'1':'0')}catch(e){}leafKey='';render(true)},
  tempu:()=>{tempU=tempU==='F'?'C':'F';try{localStorage.setItem('gd-temp',tempU)}catch(e){}climKey='';render(true);fillSens()},
@@ -1125,8 +1134,9 @@ u.glow=[M.mylar,M.mylarS];u.leds=[M.board,M.strip];
  function mistBody(H,q,M,out){const{w,d,h}=q,f=out?-1:1;
   H.add(box(w,h*.16,d,M.heat,0,h*.08,0),box(w*.97,h*.7,d*.97,M.heat,0,h*.16+h*.35,0),box(w*.9,h*.14,d*.9,M.heat,0,h*.93,0));
   H.add(box(w*.98,.25,d*.98,M.joint,0,h*.16,0),box(w*.92,.25,d*.92,M.joint,0,h*.86,0));
-  H.add(box(.12,h*.46,d*.36,M.tankwin,w*.49,h*.48,0));
-  H.add(box(w*.46,h*.09,.12,M.lcd,0,h*.08,f*(d/2+.02)));for(let i=0;i<3;i++)H.add(box(w*.08,w*.08,.14,M.joint,(i-1)*w*.13,h*.025,f*(d/2+.02)));
+  /* the AeroStream H05 has a clear strip down its front and its screen up top; the CLOUDFORGE a side window and a screen low down */
+  if(q.model==='h05'){H.add(box(w*.14,h*.5,.12,M.tankwin,0,h*.42,f*(d/2+.02)));H.add(box(w*.42,h*.07,.12,M.lcd,0,h*.8,f*(d/2+.02)))}
+  else{H.add(box(.12,h*.46,d*.36,M.tankwin,w*.49,h*.48,0));H.add(box(w*.46,h*.09,.12,M.lcd,0,h*.08,f*(d/2+.02)))}for(let i=0;i<3;i++)H.add(box(w*.08,w*.08,.14,M.joint,(i-1)*w*.13,h*.025,f*(d/2+.02)));
   H.add(cyl(1.9,.5,M.joint,'y',0,h+.25,0),cyl(.95,out?1.6:2.6,M.heat,'y',0,h+(out?1.3:1.8),0,.8));
   if(!out)H.add(cyl(.85,1.6,M.heat,'z',0,h+3.3,.7));
   return{sp:new T.Vector3(0,h+2.1,0),R:.8,up:true}}
@@ -1154,7 +1164,17 @@ u.glow=[M.mylar,M.mylarS];u.leds=[M.board,M.strip];
    P[i*3]=tmp.x;P[i*3+1]=tmp.y;P[i*3+2]=tmp.z}
    geo.attributes.position.needsUpdate=geo.attributes.alpha.needsUpdate=geo.attributes.tint.needsUpdate=true;pts.visible=L>0}};
   f.update(0);(u.flows=u.flows||[]).push(f)}
- function heat(u,g,M){const a=u.area;for(const[q,kind]of devs(a)){const[nx,nz,tx,tz]=WALL[q.wall],L=tx?a.w:a.d,s=Math.max(-(L/2-q.w/2-1),Math.min(L/2-q.w/2-1,(q.at/100-.5)*L)),wx=nx*a.w/2+tx*s,wz=nz*a.d/2+tz*s,k=q.inside?-1:1,off=q.gap+q.d/2,H=new T.Group();
+ function heat(u,g,M){const a=u.area,place={};
+  /* outside devices on the same side keep the order of their places along it, and never overlap */
+  for(const w of Object.keys(WALL)){const l=devs(a).map(([q])=>q).filter(q=>!q.inside&&q.wall===w).sort((x,y)=>x.at-y.at);if(l.length<2)continue;
+   const[,,tx]=WALL[w],L=tx?a.w:a.d,lim=q=>L/2-q.w/2-1,tot=l.reduce((n,q)=>n+q.w+1,0)-1;
+   if(tot<=L-2){const p=l.map(q=>Math.max(-lim(q),Math.min(lim(q),(q.at/100-.5)*L)));for(let i=1;i<l.length;i++)p[i]=Math.max(p[i],p[i-1]+(l[i-1].w+l[i].w)/2+1);
+    for(let i=l.length-1;i>=0;i--){p[i]=Math.min(p[i],lim(l[i]));if(i<l.length-1)p[i]=Math.min(p[i],p[i+1]-(l[i].w+l[i+1].w)/2-1)}l.forEach((q,i)=>place[q.id]={s:p[i],push:0})}
+   else{let out=0;l.forEach((q,i)=>{place[q.id]={s:Math.max(-lim(q),Math.min(lim(q),(q.at/100-.5)*L)),push:out};out+=q.d+2})}}
+  for(const[q,kind]of devs(a)){const[nx,nz,tx,tz]=WALL[q.wall],L=tx?a.w:a.d,lim=L/2-q.w/2-1,s0=Math.max(-lim,Math.min(lim,(q.at/100-.5)*L)),
+  /* two outside on the same side don't stand in each other: the second moves along */
+  /* side by side with the others outside on this side, or further out if they don't fit */
+  P0=place[q.id]||{s:s0,push:0},push=[P0.push],s=q.inside?s0:P0.s,wx=nx*a.w/2+tx*s,wz=nz*a.d/2+tz*s,k=q.inside?-1:1,off=q.gap+q.d/2+push[0],H=new T.Group();
   /* inside a cabinet, it stands on the floor of its chamber */
   H.position.set(wx+nx*off*k,q.inside&&a.kind==='cabinet'?GD.spanOf(a,GA.roomOf(a,q))[0]:0,wz+nz*off*k);H.rotation.y=Math.atan2(-nx,-nz);
   /* a heater faces the wall from outside, and the room from inside */

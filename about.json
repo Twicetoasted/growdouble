@@ -1,7 +1,18 @@
 {
   "name": "GrowDouble",
-  "version": "2.15",
+  "version": "2.16",
   "history": [
+    {
+      "version": "2.16",
+      "date": "2026-12-22",
+      "changes": [
+        "VIVOSUN AeroStream H05 as a humidifier model, with its own look and size in 3D",
+        "Humidifier modes: Auto humidity, Auto VPD, Manual mist level, and Cycle, each with its own advice",
+        "Allows for a humidifier's own probe reading differently from the hygrometer",
+        "Clone targets that change as the clones root, a clone humidity plan, and advice on humidity swings, multi-day trends and leaf color together with the air",
+        "Two devices on the same side of an area stand next to each other in 3D, or one behind the other"
+      ]
+    },
     {
       "version": "2.15",
       "date": "2026-12-22",

@@ -69,3 +69,22 @@ test('settings: heater set too low, and one that is not keeping up', () => {
   const b = C.review(day(on => on ? [25, 65] : [15, 70]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, heater: 'W70', heatSet: {mode: 'temp', v: 19}});
   assert.ok(b.notes.some(n => n.t === 'W70 isn’t keeping up'), JSON.stringify(b.notes));
 });
+test('H05 settings: its own probe offset, manual and cycle modes', () => {
+  const base = {stage: 'veg', lights: {on: '06:00', off: '00:00'}, now, humidifier: 'H05', vpdMode: true};
+  const a = C.review(day(on => on ? [26, 50] : [21, 60]), {...base, humSet: {mode: 'rh', v: 50, off: 4}});
+  const n = a.notes.find(x => x.t === 'Raise the humidifier setting'); assert.ok(n, JSON.stringify(a.notes)); assert.match(n.d, /Set it to 74%/); assert.match(n.d, /4% higher/);
+  assert.deepStrictEqual(a.rec.hum, {mode: 'rh', v: 74});
+  const m = C.review(day(on => on ? [26, 50] : [21, 60]), {...base, humSet: {mode: 'manual', level: 4}});
+  assert.ok(m.notes.some(x => x.t === 'Raise the mist level' && /to 6/.test(x.d) && /Auto at 70%/.test(x.d)), JSON.stringify(m.notes));
+  const c = C.review(day(on => on ? [24, 85] : [21, 88]), {...base, humSet: {mode: 'cycle', run: 15, pause: 15}});
+  assert.ok(c.notes.some(x => x.t === 'Run the humidifier less' && /30 min/.test(x.d)), JSON.stringify(c.notes));
+});
+test('clones: targets by age, a plan, swings, a drying trend and leaves', () => {
+  assert.deepStrictEqual(C.cloneTargets(3).vpd, [0.4, 0.6]); assert.deepStrictEqual(C.cloneTargets(8).vpd, [0.6, 0.8]); assert.deepStrictEqual(C.cloneTargets(14).vpd, [0.8, 1.0]);
+  let k = 0; const swing = day(on => { k++; return on ? [24, k % 2 ? 62 : 82] : [22, 80]; });
+  const week = []; for (let d = 4; d >= 0; d--) for (let h = 8; h < 20; h++) { const at = new Date(now - d * 864e5); at.setHours(h, 0, 0, 0); const t = 24, H = 80 - (4 - d) * 3; week.push({at: +at, t, h: H, vpd: C.vpd(t, H)}); }
+  const r = C.review(swing, {target: C.cloneTargets(3), cloneDays: 3, week, lights: {on: '06:00', off: '00:00'}, now, humidifier: 'H05', leaf: {n: 6, warn: [{name: 'Clone A', t: 'Drooping'}, {name: 'Clone B', t: 'Drooping'}]}});
+  const t = r.notes.map(x => x.t);
+  for (const want of ['Humidity swings', 'Getting drier each day', 'Clone plan', 'Leaves and dry air']) assert.ok(t.includes(want), want + ' missing: ' + t);
+  assert.match(r.notes.find(x => x.t === 'Leaves and dry air').d, /2 of 6 clones: drooping/);
+});

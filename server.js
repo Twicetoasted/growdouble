@@ -389,7 +389,7 @@ const pick = pre => Object.fromEntries(Object.entries(docs).filter(([k]) => k.st
 const ntfy = require('./lib/notify.js')({
   conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, lan: () => !!(conf.lan && conf.pass), debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
   state: () => { const sensors = pick('sensor'); return {garden, plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), cams: cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})),
-    sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), listen: docs['listen/app'] || null}; }
+    sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), week: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 7)])), listen: docs['listen/app'] || null}; }
 });
 const ntfyOut = () => { const c = ntfy.cfg(); return {...c, token: undefined, hasToken: !!c.token, log: ntfy.log(), lan: !!(conf.lan && conf.pass)}; };
 
