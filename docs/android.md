@@ -6,6 +6,10 @@ It needs a 64-bit ARM phone with Android 7 or later.
 
 ## Getting an APK from GitHub
 
+The easiest way: open the [latest release](https://github.com/Twicetoasted/growdouble/releases/latest), download the `.apk` file on the phone and open it. Android asks you to allow installs from your browser or files app the first time.
+
+To build one yourself on GitHub instead:
+
 1. Open the **Actions** tab of the repo and choose **Android app**.
 2. Press **Run workflow** and wait a few minutes.
 3. Open the finished run and download **growdouble-apk**. It is a zip with the APK in it.

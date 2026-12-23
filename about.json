@@ -1,176 +1,184 @@
 {
-  "name": "GrowDouble",
-  "version": "2.18",
-  "history": [
-    {
-      "version": "2.18",
-      "date": "2026-12-22",
-      "changes": [
-        "Changing how many chambers a cabinet has only ever takes away empty chambers, so no system or plant is lost"
-      ]
-    },
-    {
-      "version": "2.17",
-      "date": "2026-12-22",
-      "changes": [
-        "A Remove button on every heater and humidifier in the Climate tab and setup step 10, with Undo"
-      ]
-    },
-    {
-      "version": "2.16",
-      "date": "2026-12-22",
-      "changes": [
-        "VIVOSUN AeroStream H05 as a humidifier model, with its own look and size in 3D",
-        "Humidifier modes: Auto humidity, Auto VPD, Manual mist level, and Cycle, each with its own advice",
-        "Allows for a humidifier's own probe reading differently from the hygrometer",
-        "Clone targets that change as the clones root, a clone humidity plan, and advice on humidity swings, multi-day trends and leaf color together with the air",
-        "Two devices on the same side of an area stand next to each other in 3D, or one behind the other"
-      ]
-    },
-    {
-      "version": "2.15",
-      "date": "2026-12-22",
-      "changes": [
-        "Each chamber of a cabinet, such as the SuperLocker's cloning chamber, has its own heaters and humidifiers, listed on its own in the Climate tab and setup step 10",
-        "A heater or humidifier inside a chamber stands on that chamber's floor in the 3D model, and its airflow stays in that chamber",
-        "Choose the chamber a heater or humidifier serves under Where they stand"
-      ]
-    },
-    {
-      "version": "2.14",
-      "date": "2026-12-22",
-      "changes": [
-        "Airflow in the 3D view: blue mist from humidifiers and warm, fire-colored air from heaters, through their hoses and into the space",
-        "An Airflow button above the 3D view: always, only while a device is probably running (from its settings and the hygrometer), or off. It stays still if the phone is set to reduce motion"
-      ]
-    },
-    {
-      "version": "2.13",
-      "date": "2026-12-22",
-      "changes": [
-        "Phone notifications through ntfy for climate problems, plant color warnings, care reminders and app problems, set up in Setup, Notifications",
-        "Quiet hours, reminders while a problem lasts, an optional message when it's fixed, and a test button",
-        "The screens and the notifications work out what needs attention the same way (lib/alerts.js)"
-      ]
-    },
-    {
-      "version": "2.12",
-      "date": "2026-12-22",
-      "changes": [
-        "Text you can tap is purple: links, sections that open, and items that lead to another page, which also end in ›"
-      ]
-    },
-    {
-      "version": "2.11",
-      "date": "2026-12-22",
-      "changes": [
-        "Climate charts: lights off in purple, 'Lights on' and 'Lights off' marked above the temperature chart, and a color key",
-        "The range to aim for has dashed edges, and the page says which camera's light times set day and night, with a link to change them"
-      ]
-    },
-    {
-      "version": "2.10",
-      "date": "2026-12-22",
-      "changes": [
-        "Climate charts: pointing at a chart shows the nearest real reading and its time, never a time after now",
-        "Round numbers on the axes, and hour or day marks along the bottom",
-        "Darker stripes for lights off, and the temperature range to aim for follows day and night",
-        "Low and high for the range shown, a dot for a reading on its own, and charts that refresh every minute"
-      ]
-    },
-    {
-      "version": "2.9",
-      "date": "2026-12-22",
-      "changes": [
-        "A clock in the corner of the 3D view, with a dot that shows whether the screen is connected and how fresh the hygrometer readings are",
-        "Tab buttons fit their labels on every screen size"
-      ]
-    },
-    {
-      "version": "2.8",
-      "date": "2026-12-22",
-      "changes": [
-        "The Android app's own copy of GrowDouble runs in a separate process, so if it stops, hygrometer listening carries on",
-        "The app only starts its own copy when no other copy (such as Termux) is running, and waits longer after each failed start",
-        "The app's log is dated and records why Android ended any of its processes",
-        "The 'stopped reporting' advice no longer names one phone brand"
-      ]
-    },
-    {
-      "version": "2.7",
-      "date": "2026-12-22",
-      "changes": [
-        "The Android app starts listening again after 3 quiet minutes, instead of waiting up to 15",
-        "It listens much more often while the phone is charging",
-        "Setup, Hygrometers shows whether the app is listening and when it last heard a hygrometer, with a button to lift battery limits"
-      ]
-    },
-    {
-      "version": "2.6",
-      "date": "2026-12-21",
-      "changes": [
-        "A Climate tab between Plants and Cameras, with each area's readings, advice, heaters and humidifiers",
-        "Setup step 10: heaters and humidifiers",
-        "Type in what each heater and humidifier is set to (humidity, VPD or temperature, and mist level). The advice then says what to change, or when one isn't keeping up",
-        "Warns when a heater and a humidifier in VPD mode work against each other"
-      ]
-    },
-    {
-      "version": "2.5",
-      "date": "2026-12-21",
-      "changes": [
-        "Humidifiers for any grow area, inside or outside with a hose, drawn in 3D. Sized for the AC Infinity CLOUDFORGE T3",
-        "Climate targets for each stage, with suggested humidifier and heater settings",
-        "Climate advice in Care: dry or humid air, cold nights, mold risk, and hygrometers that stop reporting",
-        "Leaf color and climate on the same dates, on the climate page and the camera page",
-        "Color warnings mention the climate when it may be part of the cause",
-        "Hygrometers can be placed in one chamber of a cabinet, corrected, and their readings downloaded"
-      ]
-    },
-    {
-      "version": "2.4",
-      "date": "2026-12-21",
-      "changes": [
-        "Bluetooth hygrometers: the Android app hears a VIVOSUN AeroLab THB1S and adds temperature, humidity and VPD to each grow area, with day, week and month charts",
-        "The Android app passes readings to GrowDouble in Termux too, and opens that copy when it is running",
-        "A choice of °F or °C for temperatures"
-      ]
-    },
-    {
-      "version": "2.3",
-      "date": "2026-12-21",
-      "changes": [
-        "Keeps sending photos to the same Google Drive folder after moving from an earlier version",
-        "A garden file brought in from elsewhere is tidied when the app starts",
-        "Fixes the 3D view not moving and plants not showing after moving records from an earlier version"
-      ]
-    },
-    {
-      "version": "2.2",
-      "date": "2026-12-21",
-      "changes": [
-        "Heaters for any grow area, inside or outside with a hose through a port"
-      ]
-    },
-    {
-      "version": "2.1",
-      "date": "2026-12-20",
-      "changes": [
-        "First public version",
-        "New name: GrowDouble",
-        "Clearer steps for Wyze cameras and for newer Android versions",
-        "The installer checks that everything really works before it finishes"
-      ]
-    },
-    {
-      "version": "2.0",
-      "date": "2026-12-19",
-      "changes": [
-        "Setup walks you through everything, one step at a time",
-        "Build your own garden from tents, cabinets and whole rooms, with your own sizes",
-        "Add reservoirs, cloners, pots, rails and flood tables anywhere in it",
-        "Bring in a backup from another phone"
-      ]
-    }
-  ]
+ "name": "GrowDouble",
+ "version": "2.19",
+ "history": [
+  {
+   "version": "2.19",
+   "date": "2026-12-23",
+   "changes": [
+    "A demo that runs in any browser with a made-up garden, three hygrometers and two cameras, and a short guided tour. Nothing to install: open it from the README",
+    "The demo is built from the real screens by demo/build.js, so it stays in step with the app"
+   ]
+  },
+  {
+   "version": "2.18",
+   "date": "2026-12-22",
+   "changes": [
+    "Changing how many chambers a cabinet has only ever takes away empty chambers, so no system or plant is lost"
+   ]
+  },
+  {
+   "version": "2.17",
+   "date": "2026-12-22",
+   "changes": [
+    "A Remove button on every heater and humidifier in the Climate tab and setup step 10, with Undo"
+   ]
+  },
+  {
+   "version": "2.16",
+   "date": "2026-12-22",
+   "changes": [
+    "VIVOSUN AeroStream H05 as a humidifier model, with its own look and size in 3D",
+    "Humidifier modes: Auto humidity, Auto VPD, Manual mist level, and Cycle, each with its own advice",
+    "Allows for a humidifier's own probe reading differently from the hygrometer",
+    "Clone targets that change as the clones root, a clone humidity plan, and advice on humidity swings, multi-day trends and leaf color together with the air",
+    "Two devices on the same side of an area stand next to each other in 3D, or one behind the other"
+   ]
+  },
+  {
+   "version": "2.15",
+   "date": "2026-12-22",
+   "changes": [
+    "Each chamber of a cabinet, such as the SuperLocker's cloning chamber, has its own heaters and humidifiers, listed on its own in the Climate tab and setup step 10",
+    "A heater or humidifier inside a chamber stands on that chamber's floor in the 3D model, and its airflow stays in that chamber",
+    "Choose the chamber a heater or humidifier serves under Where they stand"
+   ]
+  },
+  {
+   "version": "2.14",
+   "date": "2026-12-22",
+   "changes": [
+    "Airflow in the 3D view: blue mist from humidifiers and warm, fire-colored air from heaters, through their hoses and into the space",
+    "An Airflow button above the 3D view: always, only while a device is probably running (from its settings and the hygrometer), or off. It stays still if the phone is set to reduce motion"
+   ]
+  },
+  {
+   "version": "2.13",
+   "date": "2026-12-22",
+   "changes": [
+    "Phone notifications through ntfy for climate problems, plant color warnings, care reminders and app problems, set up in Setup, Notifications",
+    "Quiet hours, reminders while a problem lasts, an optional message when it's fixed, and a test button",
+    "The screens and the notifications work out what needs attention the same way (lib/alerts.js)"
+   ]
+  },
+  {
+   "version": "2.12",
+   "date": "2026-12-22",
+   "changes": [
+    "Text you can tap is purple: links, sections that open, and items that lead to another page, which also end in ›"
+   ]
+  },
+  {
+   "version": "2.11",
+   "date": "2026-12-22",
+   "changes": [
+    "Climate charts: lights off in purple, 'Lights on' and 'Lights off' marked above the temperature chart, and a color key",
+    "The range to aim for has dashed edges, and the page says which camera's light times set day and night, with a link to change them"
+   ]
+  },
+  {
+   "version": "2.10",
+   "date": "2026-12-22",
+   "changes": [
+    "Climate charts: pointing at a chart shows the nearest real reading and its time, never a time after now",
+    "Round numbers on the axes, and hour or day marks along the bottom",
+    "Darker stripes for lights off, and the temperature range to aim for follows day and night",
+    "Low and high for the range shown, a dot for a reading on its own, and charts that refresh every minute"
+   ]
+  },
+  {
+   "version": "2.9",
+   "date": "2026-12-22",
+   "changes": [
+    "A clock in the corner of the 3D view, with a dot that shows whether the screen is connected and how fresh the hygrometer readings are",
+    "Tab buttons fit their labels on every screen size"
+   ]
+  },
+  {
+   "version": "2.8",
+   "date": "2026-12-22",
+   "changes": [
+    "The Android app's own copy of GrowDouble runs in a separate process, so if it stops, hygrometer listening carries on",
+    "The app only starts its own copy when no other copy (such as Termux) is running, and waits longer after each failed start",
+    "The app's log is dated and records why Android ended any of its processes",
+    "The 'stopped reporting' advice no longer names one phone brand"
+   ]
+  },
+  {
+   "version": "2.7",
+   "date": "2026-12-22",
+   "changes": [
+    "The Android app starts listening again after 3 quiet minutes, instead of waiting up to 15",
+    "It listens much more often while the phone is charging",
+    "Setup, Hygrometers shows whether the app is listening and when it last heard a hygrometer, with a button to lift battery limits"
+   ]
+  },
+  {
+   "version": "2.6",
+   "date": "2026-12-21",
+   "changes": [
+    "A Climate tab between Plants and Cameras, with each area's readings, advice, heaters and humidifiers",
+    "Setup step 10: heaters and humidifiers",
+    "Type in what each heater and humidifier is set to (humidity, VPD or temperature, and mist level). The advice then says what to change, or when one isn't keeping up",
+    "Warns when a heater and a humidifier in VPD mode work against each other"
+   ]
+  },
+  {
+   "version": "2.5",
+   "date": "2026-12-21",
+   "changes": [
+    "Humidifiers for any grow area, inside or outside with a hose, drawn in 3D. Sized for the AC Infinity CLOUDFORGE T3",
+    "Climate targets for each stage, with suggested humidifier and heater settings",
+    "Climate advice in Care: dry or humid air, cold nights, mold risk, and hygrometers that stop reporting",
+    "Leaf color and climate on the same dates, on the climate page and the camera page",
+    "Color warnings mention the climate when it may be part of the cause",
+    "Hygrometers can be placed in one chamber of a cabinet, corrected, and their readings downloaded"
+   ]
+  },
+  {
+   "version": "2.4",
+   "date": "2026-12-21",
+   "changes": [
+    "Bluetooth hygrometers: the Android app hears a VIVOSUN AeroLab THB1S and adds temperature, humidity and VPD to each grow area, with day, week and month charts",
+    "The Android app passes readings to GrowDouble in Termux too, and opens that copy when it is running",
+    "A choice of °F or °C for temperatures"
+   ]
+  },
+  {
+   "version": "2.3",
+   "date": "2026-12-21",
+   "changes": [
+    "Keeps sending photos to the same Google Drive folder after moving from an earlier version",
+    "A garden file brought in from elsewhere is tidied when the app starts",
+    "Fixes the 3D view not moving and plants not showing after moving records from an earlier version"
+   ]
+  },
+  {
+   "version": "2.2",
+   "date": "2026-12-21",
+   "changes": [
+    "Heaters for any grow area, inside or outside with a hose through a port"
+   ]
+  },
+  {
+   "version": "2.1",
+   "date": "2026-12-20",
+   "changes": [
+    "First public version",
+    "New name: GrowDouble",
+    "Clearer steps for Wyze cameras and for newer Android versions",
+    "The installer checks that everything really works before it finishes"
+   ]
+  },
+  {
+   "version": "2.0",
+   "date": "2026-12-19",
+   "changes": [
+    "Setup walks you through everything, one step at a time",
+    "Build your own garden from tents, cabinets and whole rooms, with your own sizes",
+    "Add reservoirs, cloners, pots, rails and flood tables anywhere in it",
+    "Bring in a backup from another phone"
+   ]
+  }
+ ]
 }

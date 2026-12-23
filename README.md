@@ -18,6 +18,12 @@ No account, no subscription, no cloud.
 - **Climate.** Temperature, humidity and VPD from a Bluetooth hygrometer, charted next to leaf color, with targets for each stage and suggested humidifier and heater settings. Needs the Android app, see [Hygrometers](docs/hygrometers.md).
 - **Notifications.** Phone notifications for climate problems, plant color warnings, care reminders and app problems, through the free ntfy app. See [Notifications](docs/notifications.md).
 
+## Get GrowDouble
+
+- **Try the demo first.** [Open the demo](https://twicetoasted.github.io/growdouble/demo/) in any browser, on a phone or a computer. It is the real app with a made-up garden, live-looking hygrometer readings, two cameras and a short tour. Nothing is installed and nothing you change is kept.
+- **The Android app.** Download the APK from the [latest release](https://github.com/Twicetoasted/growdouble/releases/latest) and open it on the phone. It runs GrowDouble on its own, with no Termux, and listens to Bluetooth hygrometers. See [The Android app](docs/android.md).
+- **Termux.** The long-running way on a spare phone, with cameras, photos and timelapses. Follow [Set it up](#set-it-up) below.
+
 ## What you need
 
 | | |
