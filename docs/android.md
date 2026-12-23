@@ -2,7 +2,7 @@
 
 > **Experimental.** The app wraps the same server and screens as the Termux version. The build scripts and the app are new and have not been run or tested on a phone yet. Please open an issue with what you find.
 
-It needs a 64-bit ARM phone with Android 7 or later.
+It needs a 64-bit ARM phone with Android 7 or later, of any make. Almost every phone sold since 2019 qualifies. It also loads on phones with 16 KB memory pages, which newer phones are moving to.
 
 ## Getting an APK from GitHub
 
@@ -42,3 +42,5 @@ With the Android SDK, NDK and Java installed: `bash android/fetch.sh`, then `bas
 ## How it works
 
 `ServerService` is a foreground service in its own process. It unpacks the app's files, loads Node as a library and runs `server.js`. Photos are taken by ffmpeg, which is packed as a native program. `MainActivity` is a web view that opens the server on the same phone and nothing else. `ServerService` keeps the app awake and listening. It starts `NodeService`, this app's own copy of GrowDouble in a process of its own, only when no copy answers on the phone, and starts it again if it stops, waiting longer after each failure. If Node crashes, listening carries on. The log (Setup, About, Show the app's log) is dated and records why Android ended any of the app's processes. `Hygro` listens for hygrometer broadcasts and posts them to `/api/sensor` on both 8791 and 8790.
+
+Node comes ready-made from nodejs-mobile, which builds it for 4 KB memory pages only. `align16k.py` copies each part of that library to the file position that matches its memory address, so it loads with 16 KB pages too, without changing its code, and checks that the memory Android would load is the same as before. ffmpeg's WebP library, which GrowDouble doesn't use, is replaced with small stand-ins (`jni/webp-stub.c`). `check16k.py` stops the build if any library would not load with 16 KB pages.

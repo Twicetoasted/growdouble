@@ -1,7 +1,16 @@
 {
  "name": "GrowDouble",
- "version": "2.22",
+ "version": "2.23",
  "history": [
+  {
+   "version": "2.23",
+   "date": "2026-12-23",
+   "changes": [
+    "The Android app now loads on phones with 16 KB memory pages, which newer phones and Android versions are moving to. Node's ready-made library is laid out again for 16 KB pages, with the same code",
+    "ffmpeg's unused WebP library is replaced with a small stand-in that loads with any page size. Photos (JPEG) and timelapses (MP4) don't use it",
+    "The Android build checks that every library loads with 16 KB pages"
+   ]
+  },
   {
    "version": "2.22",
    "date": "2026-12-23",

@@ -28,7 +28,7 @@ No account, no subscription, no cloud.
 
 | | |
 |---|---|
-| **An Android phone that stays home** | Android 7 or later. A spare one is ideal, because it has to stay on, plugged in and on your Wi-Fi. Have about 2 GB free. Tested on a Samsung Galaxy S25 Ultra. |
+| **An Android phone that stays home** | Any make, with a 64-bit processor and Android 7 or later. A spare one is ideal, because it has to stay on, plugged in and on your Wi-Fi. Have about 2 GB free. Tested on a Samsung Galaxy S25 Ultra and a Motorola moto g. |
 | **The Termux app** | Free. It lets the phone run programs like GrowDouble. Get it from F-Droid, not the Play Store. Step 1 shows how. |
 | **Wi-Fi** | The phone and the cameras must be on the same network. |
 | **A camera (optional)** | Any Wi-Fi camera with **RTSP**, a common way to share live video. See [which cameras work](docs/setup.md#which-cameras-work). Without one, you can log everything by hand. |

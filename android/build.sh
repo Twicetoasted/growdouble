@@ -17,11 +17,18 @@ rm -rf "$B"; mkdir -p "$B/gen" "$B/classes" "$B/apk/lib/arm64-v8a" "$B/apk/asset
 CC=$(newest "$NDK/toolchains/llvm/prebuilt/*/bin")/aarch64-linux-android24-clang
 "$CC" -O2 -Wall -fPIC -shared -Wl,-z,max-page-size=16384 -Wl,-soname,libgrowdouble.so -Wl,--allow-shlib-undefined \
   -o "$B/apk/lib/arm64-v8a/libgrowdouble.so" jni/growdouble.c "$P/node/bin/arm64-v8a/libnode.so"
-cp "$P/node/bin/arm64-v8a/libnode.so" "$P/ff/libffmpeg.so" "$P/ff/fflib/libc++_shared.so" "$B/apk/lib/arm64-v8a/"
+cp "$P/ff/libffmpeg.so" "$P/ff/fflib/libc++_shared.so" "$B/apk/lib/arm64-v8a/"
+# Node as made by nodejs-mobile only loads on phones with 4 KB memory pages; this re-lays it out for 16 KB pages too
+python3 align16k.py "$P/node/bin/arm64-v8a/libnode.so" "$B/apk/lib/arm64-v8a/libnode.so" --check
 
-# 2. the app's own files, and ffmpeg's libraries
+# 2. the app's own files, and ffmpeg's libraries. libwebp is swapped for stand-ins: it is unused, and only loads with 4 KB pages.
 (cd "$APP" && zip -qr -X "$B/apk/assets/app.zip" server.js about.json lib public)
-(cd "$P/ff/fflib" && zip -qr -X -9 "$B/apk/assets/fflib.zip" .)
+cp -r "$P/ff/fflib" "$B/fflib"; rm -f "$B/fflib/libsharpyuv.so"
+W="-O2 -fPIC -shared -nostdlib -Wl,-z,max-page-size=16384"
+"$CC" $W -Wl,-soname,libwebp.so -o "$B/fflib/libwebp.so" jni/webp-stub.c
+echo 'int growdouble_webpmux_stub;' > "$B/mux.c"; "$CC" $W -Wl,-soname,libwebpmux.so -o "$B/fflib/libwebpmux.so" "$B/mux.c"
+python3 check16k.py "$B/apk/lib/arm64-v8a" "$B/fflib"
+(cd "$B/fflib" && zip -qr -X -9 "$B/apk/assets/fflib.zip" .)
 cp "$APP/THIRD_PARTY.md" "$B/apk/assets/"
 
 # 3. icon, texts and Java
