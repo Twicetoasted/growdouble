@@ -1,7 +1,14 @@
 {
  "name": "GrowDouble",
- "version": "2.20",
+ "version": "2.21",
  "history": [
+  {
+   "version": "2.21",
+   "date": "2026-12-23",
+   "changes": [
+    "The Android log shows each step of Node's start and how it ended, to find why it stops on some phones"
+   ]
+  },
   {
    "version": "2.20",
    "date": "2026-12-23",

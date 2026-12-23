@@ -25,7 +25,7 @@ public class NodeService extends Service {
     File files = getFilesDir(), app = new File(files, "app"), libs = new File(files, "fflib"), log = ServerService.log(this);
     try {
       if (log.length() > 1000000) log.delete();
-      ServerService.note(log, "Starting GrowDouble on Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", " + Build.SUPPORTED_ABIS[0]);
+      ServerService.note(log, "Starting GrowDouble on Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", " + Build.SUPPORTED_ABIS[0] + ", " + (android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE) / 1024) + " KB memory pages");
       String mark = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime + "";
       File done = new File(files, "unpacked");
       if (!mark.equals(ServerService.read(done))) {
@@ -37,7 +37,7 @@ public class NodeService extends Service {
       String nat = getApplicationInfo().nativeLibraryDir;
       System.loadLibrary("c++_shared"); System.loadLibrary("node"); System.loadLibrary("growdouble");
       ServerService.note(log, "Node is loaded, starting the server");
-      int code = ServerService.run(new String[] {"node", new File(app, "server.js").getPath()}, new String[] {
+      int code = ServerService.run(new String[] {"node", new File(app, "lib/apk-boot.js").getPath()}, new String[] {
           "HOME", files.getPath(), "TMPDIR", getCacheDir().getPath(), "GROWDOUBLE_DATA", new File(files, "growdouble-data").getPath(),
           "GROWDOUBLE_HOST", "apk", "PORT", "" + ServerService.PORT, "TZ", TimeZone.getDefault().getID(),
           "FFMPEG", nat + "/libffmpeg.so", "LD_LIBRARY_PATH", libs.getPath()}, log.getPath());
