@@ -558,8 +558,10 @@ function setField(el){const[who,...path]=el.dataset.g.split('.'),un=unitOf(garde
  if(t==='n'){v=parseFloat(v);if(!Number.isFinite(v))return render(true)}if(t==='t'&&!v.trim())return render(true);
  const find=g=>{if(who==='g')return g;const a=g.areas.find(a=>a.id===page.id),z=a.kind==='cabinet'?a.chambers[edz]:a;return who==='a'?a:who==='z'?z:z.systems.find(s=>s.id===eds)};
  const key=path[path.length-1],before=copy(find(garden));
+ if(key==='count'){const o=find(garden),lost=o.chambers.length-(+v);if(lost>0&&o.chambers.filter(c=>!c.systems.length).length<lost){toast('Only empty chambers can be taken away. Remove the systems in one first, so no plants are lost.');return render(true)}}
  commit(g=>{const o=find(g);if(who==='a'&&key==='corner'){o.notch=v?{corner:v,w:Math.min(48,o.w*.35),d:Math.min(48,o.d*.35)}:null;return}
-  if(key==='count'){const n=+v;while(o.chambers.length<n)o.chambers.unshift({h:12,light:{type:'bars',rows:2},systems:[]});const lost=o.chambers.length-n;if(lost>0){const keep=o.chambers.filter(c=>c.systems.length),empty=o.chambers.filter(c=>!c.systems.length);for(let i=0;i<lost;i++){const c=empty.pop()||keep.pop();o.chambers.splice(o.chambers.indexOf(c),1)}}o.chambers.forEach(c=>{if(/^(Main|Top|Middle|Bottom) chamber$/.test(c.name))delete c.name});return}
+  /* a new chamber goes on top; only empty chambers are taken away, so no system or plant is ever lost this way */
+  if(key==='count'){const n=+v;while(o.chambers.length<n)o.chambers.unshift({h:12,light:{type:'bars',rows:2},systems:[]});const lost=o.chambers.length-n;if(lost>0){const empty=o.chambers.filter(c=>!c.systems.length);for(let i=0;i<lost;i++)o.chambers.splice(o.chambers.indexOf(empty.pop()),1)}o.chambers.forEach(c=>{if(/^(Main|Top|Middle|Bottom) chamber$/.test(c.name))delete c.name});return}
   if(who==='z'&&key==='h'){const a=g.areas.find(a=>a.id===page.id),rest=a.chambers.filter((_,i)=>i!==edz),room=a.h-2-a.chambers.length;v=Math.max(8,Math.min(room-8*rest.length,v));const sum=rest.reduce((n,c)=>n+c.h,0);rest.forEach(c=>c.h=c.h*(room-v)/sum);o.h=v;return}
   if(who==='s'&&key==='type'){const named=o.name!==GD.SYSTEMS[o.type].name;const{id,x,z,name}=o;for(const k in o)delete o[k];Object.assign(o,{id,x,z,type:v},named?{name}:{});return}
   if(key==='model'){let q=o;for(const k of path.slice(0,-1))q=q[k];q.model=v;delete q.w;delete q.d;delete q.h;return}
