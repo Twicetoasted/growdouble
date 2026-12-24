@@ -1360,6 +1360,8 @@ const z=d/2-3,g2=[];
    if(p||mode&&mode.k==='move'){const t=new T.Mesh(new T.TorusGeometry(rad,(chosen?.2:.12)*Math.max(1,rad/2.4),6,28),chosen||!p?hotM:ringOf(stg(p.stage)[1]));t.rotation.x=P/2;t.position.set(q.x,s.y+.22,q.z);f.add(t)}
    if(!p)continue;
    const room=Math.max(1.5,Math.min(x1-q.x,q.x-x0,z1-q.z,q.z-z0));marks.push([q,lists.map(l=>l.length)]);
+   /* clay pebbles in the net cups of water systems (not cloner collars or soil pots), where a plant is growing */
+   if(F&&(r.type==='tank'||r.type==='rails'))F.pebbles({x:q.x,y0:s.y,z:q.z,rad,R:rnd(id+'pebbles'),add});
    const o={p,x:q.x,y0:s.y,z:q.z,H:ht,len:heightOf(p)||stg(p.stage)[3],head,R:rnd(id),add,room,thin,lim:s.lim,lid:r.w&&r.d?[r.w/2,r.d/2,r.h||8]:null,hue:(k,b)=>hue(id,k,b),days:fdays(p)};
    if(isCan(p)){if(F)F.cannabis(o);else weed(p,q.x,s.y,q.z,ht,rnd(id),e,ST,L,FL,B,room,id,thin);continue}
    if(isPot(p)){if(F)F.potato(o);else potato(p,q.x,s.y,q.z,ht,rnd(id),e,PS,HL,room,id);continue}

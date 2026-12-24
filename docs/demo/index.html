@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.36</title>
+<title>GrowDouble 2.37</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -66,7 +66,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title" class="t-outline">GrowDouble <small>2.36</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title" class="t-outline">GrowDouble <small>2.37</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -147,7 +147,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.36</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.37</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -550,7 +550,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML='GrowDouble <small>2.36</small><span class="by">by TwiceToasted</span>';lookTitle()};
+const title=()=>{$('title').innerHTML='GrowDouble <small>2.37</small><span class="by">by TwiceToasted</span>';lookTitle()};
 /* the title style: Outlined (heavy letters with a white outline), Lines (parallel neon-style strokes) or Simple, kept in settings/look so every phone shows the same */
 const LOOKS=[['outline','Outlined','Heavy letters, white outline'],['lines','Lines','Thin neon-style strokes'],['plain','Simple','Plain letters, no outline']];
 let LOOK=(()=>{try{return JSON.parse(localStorage.getItem('gd-look'))||{}}catch(e){return {}}})();
@@ -1361,6 +1361,8 @@ const z=d/2-3,g2=[];
    if(p||mode&&mode.k==='move'){const t=new T.Mesh(new T.TorusGeometry(rad,(chosen?.2:.12)*Math.max(1,rad/2.4),6,28),chosen||!p?hotM:ringOf(stg(p.stage)[1]));t.rotation.x=P/2;t.position.set(q.x,s.y+.22,q.z);f.add(t)}
    if(!p)continue;
    const room=Math.max(1.5,Math.min(x1-q.x,q.x-x0,z1-q.z,q.z-z0));marks.push([q,lists.map(l=>l.length)]);
+   /* clay pebbles in the net cups of water systems (not cloner collars or soil pots), where a plant is growing */
+   if(F&&(r.type==='tank'||r.type==='rails'))F.pebbles({x:q.x,y0:s.y,z:q.z,rad,R:rnd(id+'pebbles'),add});
    const o={p,x:q.x,y0:s.y,z:q.z,H:ht,len:heightOf(p)||stg(p.stage)[3],head,R:rnd(id),add,room,thin,lim:s.lim,lid:r.w&&r.d?[r.w/2,r.d/2,r.h||8]:null,hue:(k,b)=>hue(id,k,b),days:fdays(p)};
    if(isCan(p)){if(F)F.cannabis(o);else weed(p,q.x,s.y,q.z,ht,rnd(id),e,ST,L,FL,B,room,id,thin);continue}
    if(isPot(p)){if(F)F.potato(o);else potato(p,q.x,s.y,q.z,ht,rnd(id),e,PS,HL,room,id);continue}

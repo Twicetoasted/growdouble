@@ -1,7 +1,14 @@
 {
  "name": "GrowDouble",
- "version": "2.36",
+ "version": "2.37",
  "history": [
+  {
+   "version": "2.37",
+   "date": "2026-12-24",
+   "changes": [
+    "Net cups with a plant in a reservoir or rail system are filled with clay pebbles in the 3D view, rounded and a little lumpy in slightly different terracotta shades. Cloner collars and soil pots stay as they were"
+   ]
+  },
   {
    "version": "2.36",
    "date": "2026-12-24",

@@ -33,6 +33,9 @@
     /* the frost on buds: resin glands as fine white specks */
     const frost = can(64, 64, (g, W) => { g.fillStyle = '#c8cdbf'; g.fillRect(0, 0, W, W); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(255,255,255,${.35 + r() * .6})`; g.beginPath(); g.arc(r() * W, r() * W, .5 + r() * 1.1, 0, 7); g.fill(); } });
     frost.wrapS = frost.wrapT = T.RepeatWrapping;
+    /* clay pebbles: a pale baked surface with small dark pores */
+    const pores = can(64, 64, (g, W) => { g.fillStyle = '#d9d2cb'; g.fillRect(0, 0, W, W); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(70,45,30,${.15 + r() * .35})`; g.beginPath(); g.arc(r() * W, r() * W, .4 + r() * 1.4, 0, 7); g.fill(); } });
+    pores.wrapS = pores.wrapT = T.RepeatWrapping;
 
     /* ── shapes ── */
     /* a card along +z from 0 to 1, width a, folded up along its middle (V), drooping toward the tip */
@@ -75,6 +78,7 @@
     G.stem = new T.CylinderGeometry(.62, 1, 1, 6, 1, true);
     G.calyx = new T.IcosahedronGeometry(1, 0);
     G.pistil = new T.CylinderGeometry(.012, .03, 1, 3, 1, true).translate(0, .5, 0);
+    G.pebble = new T.IcosahedronGeometry(1, 1);
 
     /* ── materials: white, so each leaf takes its own color ── */
     const std = o => new T.MeshStandardMaterial(Object.assign({color: 0xffffff, metalness: 0}, o));
@@ -83,7 +87,7 @@
     const KINDS = {
       fan1: {g: G.fan1, m: leafM, d: leafD}, fan3: {g: G.fan3, m: leafM, d: leafD}, fan5: {g: G.fan5, m: leafM, d: leafD}, fan7: {g: G.fan7, m: leafM, d: leafD}, fan9: {g: G.fan9, m: leafM, d: leafD},
       heart: {g: G.heart, m: heartM, d: heartD}, lobed: {g: G.lobed, m: lobedM, d: lobedD}, cot: {g: G.cot, m: heartM, d: heartD},
-      stem: {g: G.stem, m: std({roughness: .78})}, calyx: {g: G.calyx, m: std({map: frost, roughness: .42})}, pistil: {g: G.pistil, m: std({roughness: .7, side: 2})}
+      stem: {g: G.stem, m: std({roughness: .78})}, pebble: {g: G.pebble, m: std({map: pores, roughness: .95})}, calyx: {g: G.calyx, m: std({map: frost, roughness: .42})}, pistil: {g: G.pistil, m: std({roughness: .7, side: 2})}
     };
     const hsl = (h, s, l) => new T.Color().setHSL(h, s, l).convertSRGBToLinear();
 
@@ -198,6 +202,12 @@
         for (let i = 0; i < 2; i++) K.leaf(lk, prev, a + (i ? .6 : -.6), -1 - R() * .3, 0, ls * .32, tint(1));
       }
     }
-    return {KINDS, cannabis, potato, geos: Object.values(G)};
+    /* clay pebbles filling a net cup to just below its rim: rounded, a little lumpy, terracotta of slightly different shades */
+    function pebbles(o) {
+      const {x, y0, z, rad, R, add} = o, n = Math.max(10, Math.min(80, Math.round(rad * rad * 3.2)));
+      for (let i = 0; i < n; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * rad * .8, s = .16 + R() * .13;
+        add('pebble', new T.Matrix4().compose(new T.Vector3(x + Math.cos(a) * r, y0 + .2 + R() * .22 + (1 - r / rad) * .18, z + Math.sin(a) * r), Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)).clone(), new T.Vector3(s * (.85 + R() * .3), s * (.78 + R() * .2), s * (.85 + R() * .3))), hsl(.045 + R() * .03, .45 + R() * .18, .34 + R() * .13)); }
+    }
+    return {KINDS, cannabis, potato, pebbles, geos: Object.values(G)};
   };
 })();
