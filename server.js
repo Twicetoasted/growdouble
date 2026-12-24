@@ -247,13 +247,23 @@ function dropPhoto(c, file) {
   publish(c);
 }
 
+/* the daily backup also goes to Google Drive, when it's connected, and to the phone's Downloads in the Android app
+   (the app copies it there: see ServerService). conf.backup: {drive, downloads, last: {day, drive}} */
+function backups() { const b = path.join(DATA, 'backups'); return (fs.existsSync(b) ? fs.readdirSync(b) : []).filter(f => /^records-\d{4}-\d\d-\d\d\.json$/.test(f)).sort().reverse().map(f => ({name: f, day: f.slice(8, 18), size: fs.statSync(path.join(b, f)).size})); }
+function backupFlags() { const B = conf.backup = Object.assign({drive: true, downloads: true}, conf.backup || {}); const flag = path.join(DATA, 'backups', '.to-downloads'); try { if (HOST === 'apk' && B.downloads) fs.writeFileSync(flag, '1'); else fs.rmSync(flag, {force: true}); } catch { /* no backups folder yet */ } return B; }
+async function backedUp(file, day) {
+  const B = backupFlags(); B.last = {day, drive: ''}; 
+  if (conf.drive.on && B.drive && conf.drive.remote) { const r = await drive.backup(conf.drive.remote, file, conf.drive.folder || drive.FOLDER); B.last.drive = r.ok ? 'ok' : r.note; if (!r.ok) log('Backup to Google Drive:', r.note); }
+  saveConf();
+}
 /* one tidy a day: back up the records, and thin old photos to one a day (the readings are all kept) */
 let tidied = '';
 function tidy(now) {
   const today = dayOf(now); if (tidied === today) return; tidied = today;
   try {
-    const b = path.join(DATA, 'backups'); writeJson(path.join(b, `records-${today}.json`), docs);
+    const b = path.join(DATA, 'backups'), file = path.join(b, `records-${today}.json`); writeJson(file, docs);
     for (const f of fs.readdirSync(b).filter(f => /^records-.*\.json$/.test(f)).sort().slice(0, -14)) fs.rmSync(path.join(b, f));
+    backedUp(file, today);
     const cut = dayOf(new Date(+now - conf.keepDays * DAY));
     for (const c of cams) for (const d of fs.existsSync(camDir(c)) ? fs.readdirSync(camDir(c)) : []) {
       if (!/^\d{4}-\d\d-\d\d$/.test(d) || d >= cut) continue;
@@ -390,10 +400,13 @@ function climate(id, days) {
 
 /* ───────── notifications through ntfy (lib/notify.js) ───────── */
 const pick = pre => Object.fromEntries(Object.entries(docs).filter(([k]) => k.startsWith(pre + '/')).map(([k, v]) => [k.slice(pre.length + 1), v]));
+/* light times of a place, from the camera that watches it */
+const lightsOf = key => { try { const I = require('./lib/alerts.js').spaceInfo(garden, Object.values(pick('plants')).filter(p => p.status === 'active'), cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})), key); return I && I.lights; } catch { return null; } };
+const ntfyState = () => { const sensors = pick('sensor'); return {garden, plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), cams: cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})),
+    sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), week: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 7)])), listen: docs['listen/app'] || null}; };
 const ntfy = require('./lib/notify.js')({
-  conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, lan: () => !!(conf.lan && conf.pass), debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
-  state: () => { const sensors = pick('sensor'); return {garden, plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), cams: cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})),
-    sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), week: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 7)])), listen: docs['listen/app'] || null}; }
+  conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, power: () => docs['settings/power'] || null, lightsOf, lan: () => !!(conf.lan && conf.pass), debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
+  state: ntfyState
 });
 const ntfyOut = () => { const c = ntfy.cfg(); return {...c, token: undefined, hasToken: !!c.token, log: ntfy.log(), lan: !!(conf.lan && conf.pass)}; };
 
@@ -448,9 +461,28 @@ async function api(req, res, u, me) {
     for (const k of ['urgent', 'fixed', 'click']) if (k in b) c[k] = !!b[k];
     if ('repeat' in b) { const v = Math.round(+b.repeat); if (v >= 1 && v <= 168) c.repeat = v; }
     if (b.unit === 'C' || b.unit === 'F') c.unit = b.unit;
+    if (b.summary && typeof b.summary === 'object') for (const k of ['day', 'week']) { const v = b.summary[k]; if (!v || typeof v !== 'object') continue;
+      if ('on' in v) c.summary[k].on = !!v.on; if (/^\d\d:\d\d$/.test(v.at || '')) c.summary[k].at = v.at; if (k === 'week' && /^[0-6]$/.test(String(v.day))) c.summary.week.day = +v.day; }
     conf.ntfy = c; saveConf(); if (b.resend) ntfy.reset(); if (c.on) setTimeout(ntfy.check, 1000);
     return send(res, ntfyOut());
   }
+  /* a short summary for GD View's Home Screen widget */
+  if (p === '/api/glance' && !write) {
+    const A = require('./lib/alerts.js'), S = ntfyState(), act = Object.values(S.plantsById).filter(q => q.status === 'active'), now = Date.now(), F = (conf.ntfy && conf.ntfy.unit) !== 'C';
+    const places = A.climKeys(garden, S.sensors).map(key => { const q = A.airAt(S.sensors, key), I = A.spaceInfo(garden, act, S.cams, key); if (!q || !I) return null; const [lo, hi] = I.T.vpd;
+      const st = now - q.at > 30 * 6e4 ? 'old' : q.v >= lo && q.v <= hi ? 'good' : q.v < lo - 0.3 || q.v > hi + 0.3 ? 'bad' : 'warn';
+      return {name: I.sp.name, t: Math.round(F ? q.t * 9 / 5 + 32 : q.t), h: Math.round(q.h), vpd: Math.round(q.v * 100) / 100, lo, hi, st, at: q.at}; }).filter(Boolean);
+    let alerts = 0; try { alerts = A.list({...S, deg: v => String(Math.round(v)), diff: v => String(v), now}).length; } catch { /* leave it at 0 */ }
+    return send(res, {at: now, unit: F ? 'F' : 'C', places, alerts});
+  }
+  if (p === '/api/backups' && !write) return send(res, {list: backups(), ...backupFlags(), driveOn: conf.drive.on, apk: HOST === 'apk'});
+  if (p === '/api/backups' && req.method === 'POST') { const b = await body(req), B = backupFlags(); for (const k of ['drive', 'downloads']) if (k in b) B[k] = !!b[k]; backupFlags(); saveConf();
+    if (b.now) { const day = dayOf(new Date()), file = path.join(DATA, 'backups', `records-${day}.json`); writeJson(file, docs); await backedUp(file, day); }
+    return send(res, {list: backups(), ...backupFlags(), driveOn: conf.drive.on, apk: HOST === 'apk'}); }
+  { const m = /^\/api\/backups\/(records-\d{4}-\d\d-\d\d\.json)$/.exec(p); if (m && !write) { const f = path.join(DATA, 'backups', m[1]); if (!fs.existsSync(f)) throw new Bad('That backup isn’t here any more.', 404);
+    res.writeHead(200, {'content-type': 'application/json', 'content-disposition': `attachment; filename="growdouble-${m[1]}"`}); return fs.createReadStream(f).pipe(res); } }
+  if (p === '/api/ntfy/summary' && req.method === 'POST') { const b = await body(req); return send(res, {...(await ntfy.sendSummary(b.kind)), ...ntfyOut()}); }
+  if (p === '/api/ntfy/summary' && !write) return send(res, ntfy.summary(u.searchParams.get('kind') === 'week' ? 'week' : 'day'));
   if (p === '/api/ntfy/test' && req.method === 'POST') return send(res, {...(await ntfy.test()), ...ntfyOut()});
   /* the Android app says every 30 seconds whether it is listening for hygrometers. Kept in memory only. */
   if (p === '/api/listen' && req.method === 'POST') {
@@ -572,7 +604,7 @@ const handler = (req, res) => {
   if (me < 1) { if (me) { res.writeHead(401, {'www-authenticate': 'Basic realm="GrowDouble", charset="UTF-8"'}); return res.end('Passcode needed. Any user name works.'); } res.writeHead(403); return res.end('Not allowed'); }
   let u; try { u = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   if (u.pathname.startsWith('/api/')) return void api(req, res, u).catch(e => { if (!(e instanceof Bad)) log('Problem:', e.stack); if (!res.headersSent) send(res, {error: e instanceof Bad ? e.message : 'Something went wrong. ' + (HOST === 'apk' ? 'Open the app’s log for details.' : 'The window GrowDouble runs in has the details.')}, e.code > 99 && e.code < 600 ? e.code : 500); });
-  if (u.pathname === '/analyze.js' || u.pathname === '/garden.js' || u.pathname === '/climate.js' || u.pathname === '/alerts.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
+  if (u.pathname === '/analyze.js' || u.pathname === '/garden.js' || u.pathname === '/climate.js' || u.pathname === '/alerts.js' || u.pathname === '/power.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
   const f = PAGES[u.pathname]; if (!f) { res.writeHead(404); return res.end('Not found'); }
   const boot = () => JSON.stringify({garden, layout: docs['settings/layout'] || {}, fresh: !docs['settings/garden'], host: HOST, onPhone: local(req.socket.remoteAddress)}).replace(/</g, '\\u003c');
   if (f.endsWith('.html')) return fs.readFile(path.join(HERE, 'public', f), 'utf8', (e, s) => { if (e) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, {'content-type': TYPES['.html'], 'cache-control': 'no-cache'}); res.end(s.replaceAll('{{version}}', VERSION).replace('{{boot}}', boot)); });
@@ -610,7 +642,7 @@ function relisten() { for (const r of streams) r.end(); streams.clear(); server.
 for (const k of Object.keys(docs)) if (k.startsWith('cams/')) delete docs[k];
 /* a garden written by hand or by another tool is tidied once, so every screen gets the same one */
 if (docs['settings/garden'] && JSON.stringify(docs['settings/garden']) !== JSON.stringify(garden)) { docs['settings/garden'] = garden; saveDocs(); }
-refresh(); cams.forEach(publish); saveConf(); plan(); tidy(new Date()); listen(true);
+refresh(); cams.forEach(publish); backupFlags(); saveConf(); plan(); tidy(new Date()); listen(true);
 cam.version().catch(e => log(e.message));
 drive.look().then(pushAll); setTimeout(() => catchUp().catch(e => log('Color history:', e.message)), 5000);
 process.on('SIGINT', () => process.exit(0)); process.on('SIGTERM', () => process.exit(0));

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GD View's Home Screen widget: the air in each area with a hygrometer -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="12dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:id="@+id/w_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="GrowDouble"
+        android:textColor="#14170c" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:id="@+id/w_alerts" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#c62828" android:textSize="13sp" android:textStyle="bold" android:paddingEnd="8dp"/>
+    <TextView android:id="@+id/w_refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="↻" android:textColor="#14170c"
+        android:textSize="20sp" android:paddingStart="8dp" android:paddingEnd="4dp" android:contentDescription="Refresh"/>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/w_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="4dp"/>
+  <TextView android:id="@+id/w_note" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#4a5130" android:textSize="12sp" android:paddingTop="4dp" android:maxLines="2"/>
+</LinearLayout>

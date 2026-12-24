@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GD View: opens GrowDouble running on another phone on the same Wi-Fi. It runs nothing itself. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.growdouble.view">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <application android:label="GD View" android:icon="@mipmap/icon" android:roundIcon="@mipmap/icon" android:theme="@style/App" android:allowBackup="false"
+      android:usesCleartextTraffic="true" android:hardwareAccelerated="true">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density" android:windowSoftInputMode="adjustResize">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <!-- the Home Screen widget, refreshed every 15 minutes while the phone is awake, and when tapped -->
+    <receiver android:name=".GlanceWidget" android:exported="false" android:label="GrowDouble climate">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+    </receiver>
+    <service android:name=".GlanceJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+  </application>
+</manifest>

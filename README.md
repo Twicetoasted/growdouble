@@ -14,15 +14,18 @@ No account, no subscription, no cloud.
 - **Any system.** Reservoirs, cloners, pots, rails and flood tables. Add heaters and humidifiers too, inside or ducted in from outside.
 - **Every plant.** Stage, moves, clones, notes and heights, with a timeline.
 - **Cameras.** Scheduled photos, leaf color charts, height from a ruler, and timelapses.
-- **Care.** Water changes, pH, EC and temperature, with reminders.
+- **Care.** Water changes, pH, EC and temperature, with reminders, and a nutrient mixer that works out each dose for your reservoir from your own recipes.
 - **Climate.** Temperature, humidity and VPD from a Bluetooth hygrometer, charted next to leaf color, with targets for each stage and suggested humidifier and heater settings. Needs the Android app, see [Hygrometers](docs/hygrometers.md).
-- **Notifications.** Phone notifications for climate problems, plant color warnings, care reminders and app problems, through the free ntfy app. See [Notifications](docs/notifications.md).
+- **Notifications.** Phone notifications for climate problems, plant color warnings, care reminders and app problems, plus a daily or weekly summary, through the free ntfy app. See [Notifications](docs/notifications.md).
+- **Electricity.** What each area costs to run, and each plant's share, from your devices' watts and your state's average price or your own.
+- **Backups.** A backup of your records every day, kept on the phone and copied to Google Drive or the phone's Downloads.
 
 ## Get GrowDouble
 
 - **Try the demo first.** [Open the demo](https://twicetoasted.github.io/growdouble/demo/) in any browser, on a phone or a computer. It is the real app with a made-up garden, live-looking hygrometer readings, two cameras and a short tour. Nothing is installed and nothing you change is kept.
 - **The Android app.** Download the APK from the [latest release](https://github.com/Twicetoasted/growdouble/releases/latest) and open it on the phone. It runs GrowDouble on its own, with no Termux: cameras, timelapses, Bluetooth hygrometers and Google Drive copies. See [The Android app](docs/android.md).
-- **Termux.** Another way to run it on a spare phone, from a terminal. Follow [Set it up](#set-it-up) below.
+- **Termux.** Another way to run it on a spare phone, from a terminal.
+- **Other Android phones at home.** **GD View** (`gd-view-*.apk` on the release page) opens GrowDouble full screen from its own icon, and finds the phone running it by itself. See [GD View](view/README.md). Follow [Set it up](#set-it-up) below.
 
 ## What you need
 
@@ -90,7 +93,7 @@ Android closes apps to save battery. So that photos don't stop:
 | Stop it | In Termux, press **CTRL**, then **C** |
 | Start it again | `bash growdouble/start.sh` |
 | Update it | Stop it, run `git -C growdouble pull`, then start it again. Your records are kept. |
-| Back it up | Setup tab, **Download a backup** |
+| Back it up | It backs up every day by itself. To download one, Setup tab, **Download a backup** |
 
 Stuck? See [cameras and fixes](docs/setup.md), or open an [issue](https://github.com/Twicetoasted/growdouble/issues).
 

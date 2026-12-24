@@ -90,6 +90,7 @@ public class ServerService extends Service {
     check.execute(new Runnable() { @Override public void run() {
       boolean termux = answers(8790), own = answers(PORT), now = System.currentTimeMillis() >= next;
       if (own) fails = 0;
+      copyBackup();
       if (!termux && !own && now) {
         exits(); /* why the last copy ended, if Android says */
         if (fails > 0) note(log(ServerService.this), "GrowDouble isn't answering, so it is being started again (try " + (fails + 1) + ")");
@@ -99,6 +100,30 @@ public class ServerService extends Service {
     } });
     loop.postDelayed(this, 60000);
   } };
+  /* GrowDouble writes a backup of the records every day. When "Also keep a copy in Downloads" is on, it leaves a .to-downloads file,
+     and this copies each new backup to Downloads/GrowDouble, where it survives the app being removed. The 14 newest are kept there. */
+  private void copyBackup() {
+    if (Build.VERSION.SDK_INT < 29) return;
+    try {
+      File dir = new File(getFilesDir(), "growdouble-data/backups"); if (!new File(dir, ".to-downloads").exists()) return;
+      String[] names = dir.list(); if (names == null) return; String last = null;
+      for (String n : names) if (n.matches("records-\\d{4}-\\d\\d-\\d\\d\\.json") && (last == null || n.compareTo(last) > 0)) last = n;
+      if (last == null) return;
+      android.content.SharedPreferences pr = getSharedPreferences("backup", MODE_PRIVATE); if (last.equals(pr.getString("copied", ""))) return;
+      android.content.ContentResolver cr = getContentResolver();
+      android.content.ContentValues v = new android.content.ContentValues();
+      v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "growdouble-" + last); v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+      v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/GrowDouble");
+      android.net.Uri u = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v); if (u == null) return;
+      InputStream in = new FileInputStream(new File(dir, last)); OutputStream out = cr.openOutputStream(u);
+      try { byte[] b = new byte[65536]; int k; while ((k = in.read(b)) > 0) out.write(b, 0, k); } finally { in.close(); if (out != null) out.close(); }
+      pr.edit().putString("copied", last).apply();
+      android.database.Cursor c = cr.query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[] {android.provider.MediaStore.MediaColumns._ID},
+          android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " LIKE 'growdouble-records-%'",
+          new String[] {android.os.Environment.DIRECTORY_DOWNLOADS + "/GrowDouble/"}, android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " DESC");
+      if (c != null) { try { int i = 0; while (c.moveToNext()) if (++i > 14) { try { cr.delete(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)), null, null); } catch (RuntimeException e) { /* not ours any more */ } } } finally { c.close(); } }
+    } catch (Exception e) { note(log(this), "Couldn't copy the daily backup to Downloads: " + e); }
+  }
   /* As a foreground service, so Android doesn't pause or end Node's process while the phone sleeps. If Android refuses that, as a plain one. */
   private void startNode() {
     Intent i = new Intent(this, NodeService.class);

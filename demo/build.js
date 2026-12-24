@@ -75,7 +75,7 @@ async function main() {
     for (const f of ['shim.js', 'icon.svg']) fs.copyFileSync(path.join(ROOT, 'public', f), path.join(OUT, f));
     fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({...JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'manifest.json'), 'utf8')), name: 'GrowDouble demo', start_url: './', icons: [{src: 'icon.svg', sizes: 'any', type: 'image/svg+xml'}]}, null, 2));
     for (const f of fs.readdirSync(path.join(ROOT, 'public', 'vendor'))) fs.copyFileSync(path.join(ROOT, 'public', 'vendor', f), path.join(OUT, 'vendor', f));
-    for (const f of ['garden.js', 'climate.js', 'alerts.js', 'analyze.js']) fs.copyFileSync(path.join(ROOT, 'lib', f), path.join(OUT, f));
+    for (const f of ['garden.js', 'climate.js', 'alerts.js', 'analyze.js', 'power.js']) fs.copyFileSync(path.join(ROOT, 'lib', f), path.join(OUT, f));
     for (const f of ['sample.js', 'demo.js', 'tour.js']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
     fs.writeFileSync(path.join(OUT, 'about.json'), JSON.stringify(ABOUT, null, 1));
     for (const c of S.CAMS) { fs.mkdirSync(path.join(OUT, 'photos', c.id), {recursive: true}); for (const f of fs.readdirSync(path.join(__dirname, 'photos', c.id))) fs.copyFileSync(path.join(__dirname, 'photos', c.id, f), path.join(OUT, 'photos', c.id, f)); }

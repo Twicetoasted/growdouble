@@ -28,3 +28,8 @@ GrowDouble checks every 5 minutes. A problem has to last two checks (about 5 to 
 - **Send everything current again** forgets what was sent, so the next check sends everything that still needs attention.
 
 Notifications come from GrowDouble running in Termux, or from the Android app's own copy when Termux isn't running, so the phone needs internet access.
+
+## Daily and weekly summaries
+
+In the same section, tick **A daily summary of the garden** and choose a time, or **A weekly roundup** with its day and time. Each summary says, for every area with a hygrometer, its lowest and highest temperature and humidity, its average VPD, and how much of the time the VPD was in the target for its plants' stage. It also lists what needs attention, how many plants are growing, new or finished, the water changes and readings logged, and the electricity cost, if you've entered your devices' watts under Electricity. Summaries come as quiet notifications. **Send today's summary now** sends one straight away, to see how it looks.
+

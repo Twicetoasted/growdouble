@@ -1,7 +1,18 @@
 {
  "name": "GrowDouble",
- "version": "2.25",
+ "version": "2.27",
  "history": [
+  {
+   "version": "2.27",
+   "date": "2026-12-24",
+   "changes": [
+    "Daily backups also go to Google Drive, into a Backups folder next to the photos, and in the Android app to Downloads/GrowDouble, where they stay even if the app is removed. Setup lists the 14 kept on the phone, with Back up now",
+    "Daily and weekly summaries on ntfy, at the time you choose: the air in each area and how much of the time it was in target, what needs attention, plants and care, and the electricity cost",
+    "Nutrient recipes from your labels, in Setup, and Mix nutrients under each water system on the Care tab: how much of each to add for your reservoir, at full or lower strength, logged in one tap",
+    "Electricity cost: type your ZIP code for your state’s average price (October 2026, U.S. Energy Information Administration), or your own price, and each light’s, heater’s, humidifier’s, pump’s and fan’s watts. Setup shows each area’s cost a day and a month, and each plant’s page its share",
+    "GD View 1.1 has a Home Screen widget with the temperature, humidity and VPD of each area"
+   ]
+  },
   {
    "version": "2.25",
    "date": "2026-12-23",

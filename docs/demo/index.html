@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.25</title>
+<title>GrowDouble 2.27</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -48,7 +48,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title">GrowDouble 2.25</h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title">GrowDouble 2.27</h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -123,9 +123,11 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Hygrometers</h2><div id="sens"></div></section>
   <section class="sec"><h2 class="sh">Notifications</h2><div id="ntfy"></div></section>
   <section class="sec" id="moveSec" hidden><h2 class="sh">Move to the Android app</h2><div id="moveBox"></div></section>
-  <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
+  <section class="sec"><h2 class="sh">Electricity</h2><div id="powerBox"></div></section>
+  <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
+  <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.25</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.27</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -133,6 +135,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 <script src="garden.js"></script>
 <script src="climate.js"></script>
 <script src="alerts.js"></script>
+<script src="power.js"></script>
 <script src="sample.js"></script><script src="fixture.js"></script><script src="demo.js"></script><script src="shim.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
@@ -169,7 +172,7 @@ const zones=u=>GD.zones(u.area),KNAME=k=>GD.KINDS[k].name;
 const lightSays=(z,un)=>z.light.type==='none'?'No light':`${z.light.cols*z.light.rows>1?z.light.cols*z.light.rows+' ':''}${{panel:'LED panel',bars:'LED bar'}[z.light.type]}${z.light.cols*z.light.rows>1?'s':''}, ${GD.sayLen(z.light.y,un)} above the floor`;
 function panel(){
  const f=document.activeElement&&document.activeElement.id;
- setTimeout(fillSens);setTimeout(()=>fillNtfy(true));$('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
+ setTimeout(fillSens);setTimeout(()=>fillNtfy(true));setTimeout(fillExtras);$('units').innerHTML=`<h2 class="sh">Grow areas</h2>`+UNITS.map(u=>{const o=sel===u,un=unitOf(u.area);return `<section class="unit"><button class="pick" id="p-${u.id}" aria-expanded="${o}"><b>${esc(u.name)}</b><span>${KNAME(u.kind)}, ${size(u)}</span></button>${o?`<div class="body">
  <div class="row"><button class="go" id="x-edit">Change this ${KNAME(u.kind).toLowerCase()}</button>${u.kind==='room'&&u.area.door.wall==='none'?'':`<button id="x-door" aria-pressed="${u.open}">${u.open?'Close':'Open'} door</button>`}${u.kind==='room'?'':`<button id="x-ray" aria-pressed="${u.xray}">See through</button>`}<button id="x-light" aria-pressed="${u.light}">Lights</button><button id="x-turn">Turn 90°</button></div>
  ${zones(u).map((z,zi)=>`<div class="zone"><button class="in" id="x-z${zi}" aria-label="Look inside: ${esc(z.name)}">Look inside</button><h3>${esc(u.kind==='cabinet'?z.name:'Inside')}</h3><p>${GD.sayLen(z.w,un)} × ${GD.sayLen(z.d,un)} floor, ${GD.sayLen(z.h,un)} high</p><p class="s">${lightSays(z,un)}</p>${z.systems.map(s=>`<p class="it">${esc(s.name)}, ${plural(s.cols*s.rows,'plant')} max</p>`).join('')||'<p class="s">No growing system yet</p>'}</div>`).join('')}${[...u.area.heaters,...u.area.humidifiers].map(q=>`<div class="zone"><h3>${esc(q.name)}</h3><p class="s">${u.area.humidifiers.includes(q)?'Humidifier, ':''}${q.inside?'inside':'outside, hose through a port'}, ${q.wall} side</p></div>`).join('')}</div>`:''}</section>`}).join('')+`<div class="row" style="margin-top:12px"><button data-n="tent">Add a tent</button><button data-n="cabinet">Add a cabinet</button><button data-n="room">Add a room</button></div>`;
  $('all').setAttribute('aria-pressed',!sel);
@@ -389,6 +392,7 @@ function plantPage(){
  <h2 class="big">${esc(p.name)}</h2>
  <p class="facts">${dot(p)}<b>${plural(age(p),'day')}</b> ${on?'old':'in total'}, ${stg(p.stage)[0].toLowerCase()}${ht?`, ${ht} in tall`:''}. ${on?`${where(p)}${now?`, ${now.days?plural(now.days,'day')+' there':'since today'}`:''}.`:`${esc(p.result||'Finished')} ${day(p.ended)}${p.yield?`, ${esc(p.yield)}`:''}.`}</p>
  ${on?`<div class="row"><button class="go" data-a="move" data-v="${id}" ${off()}>Move</button><button data-a="flag" data-v="${id}" aria-pressed="${!!p.flag}" ${off()}>Needs attention</button><button data-a="look" data-v="${p.res}">See in 3D</button></div>`:`<div class="row"><button data-a="restore" data-v="${id}" ${off()}>Put back in the garden</button></div>`}
+ ${costLine(id)}
  ${on?camCard(id):''}
  <section><h3>Details</h3>${fld('e-name','Plant name',inp('e-name','text',p.name,'data-e="name" maxlength="60" autocomplete="off" '+off()))}${fld('e-variety','Variety',inp('e-variety','text',p.variety,'data-e="variety" maxlength="80" autocomplete="off" '+off()))}
  <div class="two">${fld('e-start','Date entered',dateIn('e-start',p.start,'data-e="start" '+off()))}${fld('e-stage','Stage',`<select id="e-stage" data-e="stage" ${off()}>${stageOpts(p.stage)}</select>`)}</div>
@@ -410,12 +414,13 @@ function carePage(){
  <div class="row"><button data-a="water" data-v="${r.id}" ${off()}>${r.soil?'Watered today':'Changed water today'}</button></div>
  <form data-care="${r.id}"><div class="three">${fld('r-ph-'+r.id,'pH',inp('r-ph-'+r.id,'number','','data-draft min="0" max="14" step="0.01" inputmode="decimal"'))}${fld('r-ec-'+r.id,'EC, mS/cm',inp('r-ec-'+r.id,'number','','data-draft min="0" max="20" step="0.01" inputmode="decimal"'))}${fld('r-temp-'+r.id,'Water °F',inp('r-temp-'+r.id,'number','','data-draft min="30" max="120" step="0.1" inputmode="decimal"'))}</div>
  <div class="two">${fld('r-date-'+r.id,'Date',dateIn('r-date-'+r.id,today(),'data-draft required'))}${fld('r-text-'+r.id,'Note or nutrients',inp('r-text-'+r.id,'text','','data-draft maxlength="200" autocomplete="off"'))}</div><button ${off()}>Save reading</button></form>
+ ${r.soil?'':mixer(r)}
  ${fld('r-every-'+r.id,r.soil?'Water every (days)':'Change water every (days)',inp('r-every-'+r.id,'number',w.every,`data-every="${r.id}" min="1" max="60" inputmode="numeric" ${off()}`),'side')}
  ${show.map(e=>`<div class="ev">${dateIn('w-'+e.id,e.d,`data-w="${esc(e.id)}" data-r="${r.id}" aria-label="Date of entry" ${off()}`)}<span>${esc((SAID[e.k]||(()=>''))(e,r))}</span><button class="x" data-a="unread" data-v="${r.id}" data-n="${esc(e.id)}" aria-label="Delete this entry" ${off()}>Delete</button></div>`).join('')}${l.length>4&&more!==r.id?`<button class="link" data-a="more" data-v="${r.id}">Show all ${l.length} entries</button>`:''}</section>`}).join('')}`}
 
 function historyPage(){
  const done=Object.entries(plants).filter(([,p])=>p.status!=='active').sort((a,b)=>(b[1].ended||'')<(a[1].ended||'')?-1:1);
- return `<section class="res"><h2>Finished plants</h2>${done.length?done.map(([id,p])=>`<button class="line" data-a="plant" data-v="${id}"><b>${dot(p)}${esc(p.name)}</b><span>${esc([p.variety,p.result||'Finished',day(p.ended),plural(age(p),'day')+' in total',p.yield].filter(Boolean).join(', '))}</span></button>`).join(''):'<p class="s">Plants you harvest or remove are kept here with their full timeline.</p>'}</section>
+ return `<section class="res"><h2>Finished plants</h2>${done.length?done.map(([id,p])=>`<button class="line" data-a="plant" data-v="${id}"><b>${dot(p)}${esc(p.name)}</b><span>${esc([p.variety,p.result||'Finished',day(p.ended),plural(age(p),'day')+' in total',p.yield,costOf(id)].filter(Boolean).join(', '))}</span></button>`).join(''):'<p class="s">Plants you harvest or remove are kept here with their full timeline.</p>'}</section>
  <section class="res"><h2>Your records</h2><p class="s">${plural(Object.keys(plants).length,'plant')} on record. The spreadsheet lists every plant with its dates, stage, place and moves.</p><div class="row">${dl?`<button data-a="csv" ${off()}>Download spreadsheet</button>`:`<button data-a="csvcopy" ${off()}>Copy as spreadsheet rows</button>`}</div></section>`}
 const csv=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
  return'\ufeff'+[['Name','Variety','Date entered','Stage','Status','Place','Cup or pot','Days','Last height (in)','Finished','Yield or reason','Cloned from','Moves'],...Object.values(plants).sort((a,b)=>a.start<b.start?-1:1).map(p=>[p.name,p.variety,p.start,stg(p.stage)[0],p.status==='active'?'Growing':p.result||'Finished',resOf(p.res)?resOf(p.res).place:'',p.site||'',age(p),heightOf(p)||'',p.ended||'',p.yield||'',p.parent&&plants[p.parent]?plants[p.parent].name:'',journey(p).map(s=>`${resOf(s.res)?resOf(s.res).place:'?'} from ${s.from} (${s.days} d)`).join('; ')])].map(r=>r.map(q).join(',')).join('\r\n')};
@@ -497,7 +502,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML=esc(garden.name)+' <small>2.25</small>'};
+const title=()=>{$('title').innerHTML=esc(garden.name)+' <small>2.27</small>'};
 async function commit(fn,msg,quiet){
  const was=copy(garden),raw=copy(garden);fn(raw);const g=GD.normalize(raw);adopt(g);title();panel();render(true);if(!quiet)G&&G.fly();posting++;say('saving');
  try{await api('/api/garden',g);fresh=false;say('saved');if(msg)toast(msg,()=>commit(q=>{for(const k in q)delete q[k];Object.assign(q,was)}))}
@@ -806,21 +811,28 @@ async function fillNtfy(fresh){const e=$('ntfy');if(!e)return;if(!NT||fresh)try{
   <label class="chk" for="n-quiet"><input type="checkbox" id="n-quiet" ${c.quiet.on?'checked':''}>Quiet hours</label>
   <div class="two">${fld('n-from','From',inp('n-from','time',c.quiet.from))}${fld('n-to','To',inp('n-to','time',c.quiet.to))}</div>
   <label class="chk" for="n-urgent"><input type="checkbox" id="n-urgent" ${c.urgent?'checked':''}>Still send urgent ones in quiet hours (mold risk, too cold, readings stopped)</label>
+  <h3>Summaries</h3>
+  <label class="chk" for="n-sd"><input type="checkbox" id="n-sd" ${c.summary&&c.summary.day.on?'checked':''}>A daily summary of the garden</label>
+  ${fld('n-sdt','Every day at',inp('n-sdt','time',c.summary?c.summary.day.at:'08:00'),'side')}
+  <label class="chk" for="n-sw"><input type="checkbox" id="n-sw" ${c.summary&&c.summary.week.on?'checked':''}>A weekly roundup</label>
+  <div class="two">${fld('n-swd','On',`<select id="n-swd">${opt(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>[String(i),d]),String(c.summary?c.summary.week.day:0))}</select>`)}${fld('n-swt','At',inp('n-swt','time',c.summary?c.summary.week.at:'08:00'))}</div>
+  <p class="s">Each says how the air was in every area, what needs attention, what happened with the plants and care, and the electricity cost.</p>
   <label class="chk" for="n-click"><input type="checkbox" id="n-click" ${c.click?'checked':''}>Open GrowDouble when I tap one${c.lan?'':' (needs Other devices turned on in the setup guide)'}</label>
-  <div class="row"><button class="go">Save</button><button type="button" data-a="ntest" ${c.topic?'':'disabled'}>Send a test</button>${c.on?'<button type="button" data-a="nresend">Send everything current again</button>':''}</div>
+  <div class="row"><button class="go">Save</button><button type="button" data-a="ntest" ${c.topic?'':'disabled'}>Send a test</button><button type="button" data-a="nsumd" ${c.topic?'':'disabled'}>Send today’s summary now</button>${c.on?'<button type="button" data-a="nresend">Send everything current again</button>':''}</div>
  </form>
  <details class="more"><summary>Set up the phone that gets them</summary><ol class="steps"><li>Install <b>ntfy</b> from Google Play, F-Droid or the App Store.</li><li>Tap <b>+</b> and type the topic above${c.server!=='https://ntfy.sh'?`, with <b>Use another server</b> set to ${esc(c.server)}`:''}.</li><li>Tap <b>Send a test</b> here. It should arrive within seconds.</li></ol>${sub?`<p class="s">Or open <a href="${esc(sub)}" target="_blank" rel="noopener">${esc(sub)}</a> on that phone.</p>`:''}<p class="s">On ntfy.sh, keep the topic hard to guess, and don’t post it anywhere. Messages say what needs attention, such as plant names and readings, and nothing else.</p></details>
  ${(NT.preview||[]).length?`<details class="more"><summary>What needs attention now (${NT.preview.length})</summary>${NT.preview.map(a=>`<p class="s">${a.level==='bad'?'<b class="due">Urgent.</b> ':''}${esc(a.t)}${a.sent?` · sent ${when(a.sent)}`:''}</p>`).join('')}</details>`:''}
  ${c.log&&c.log.length?`<details class="more"><summary>Recently sent</summary>${c.log.slice(0,12).map(l=>`<p class="s">${when(l.at)}: ${esc(l.t)} ${l.ok?'✓':`<b class="due">not sent</b>, ${esc(l.err||'')}`}</p>`).join('')}</details>`:''}`;
  $('ntfy-f').onsubmit=saveNtfy}
 async function saveNtfy(e){e&&e.preventDefault();const v=id=>$(id)&&$(id).value,ck=id=>!!($(id)&&$(id).checked);
- const b={on:ck('n-on'),topic:v('n-topic').trim(),server:v('n-server'),cats:Object.fromEntries(['climate','plant','care','app'].map(k=>[k,ck('n-c-'+k)])),repeat:+v('n-repeat'),fixed:ck('n-fixed'),quiet:{on:ck('n-quiet'),from:v('n-from'),to:v('n-to')},urgent:ck('n-urgent'),click:ck('n-click'),unit:tempU};
+ const b={on:ck('n-on'),topic:v('n-topic').trim(),server:v('n-server'),cats:Object.fromEntries(['climate','plant','care','app'].map(k=>[k,ck('n-c-'+k)])),repeat:+v('n-repeat'),fixed:ck('n-fixed'),quiet:{on:ck('n-quiet'),from:v('n-from'),to:v('n-to')},urgent:ck('n-urgent'),click:ck('n-click'),unit:tempU,summary:{day:{on:ck('n-sd'),at:v('n-sdt')},week:{on:ck('n-sw'),day:+v('n-swd'),at:v('n-swt')}}};
  const t=v('n-token');if(t&&t.trim())b.token=t.trim();if(ck('n-cleartok'))b.clearToken=1;
  if(b.on&&!b.topic){toast('Choose a topic first, or tap New.');return}
  try{NT={...NT,...await api('/api/ntfy',b)};toast(b.on?'Notifications on':'Saved');fillNtfy(true)}catch(err){toast(err.message)}}
 Object.assign(DO,{
  ntopic:()=>{$('n-topic').value=newTopic();toast('New topic. Save, then add it in the ntfy app.')},
  ntest:async()=>{try{const r=await api('/api/ntfy/test',{});toast(r.ok?'Test sent. Check the ntfy app.':r.err||'Not sent');NT={...NT,...r};fillNtfy(true)}catch(err){toast(err.message)}},
+ nsumd:async()=>{try{const r=await api('/api/ntfy/summary',{kind:'day'});toast(r.ok?'Summary sent. Check the ntfy app.':r.err||'Not sent');NT={...NT,...r};fillNtfy(true)}catch(err){toast(err.message)}},
  nresend:async()=>{try{await api('/api/ntfy',{resend:1});toast('Everything current goes out at the next check, within 10 minutes.');fillNtfy(true)}catch(err){toast(err.message)}}
 });
 
@@ -1405,6 +1417,99 @@ try{if(!T||!T.OrbitControls)throw new Error('library');start()}
 catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view could not start. Check that graphics acceleration (WebGL) is on in this browser, then reload.'}
 const boot=d=>{const back=location.hash==='#setup';if(back)history.replaceState(null,'',location.pathname);if(fresh||back){tab='setup';page={k:'guide'}}panel();render(true);connect();if(page.k==='guide')loadSU()};
 boot();
+/* ───────── electricity, nutrient recipes and daily backups ───────── */
+let POWER={},NUTS={recipes:[]},BK=null;
+window.store.use('db').then(db=>{
+ db.doc('settings/power').onSnapshot(x=>{if('settings/power'in queue)return;POWER=x.exists?x.data():{};fillPower();if(page.k==='plant'||tab==='history')render()},()=>{});
+ db.doc('settings/nutrients').onSnapshot(x=>{if('settings/nutrients'in queue)return;NUTS=x.exists?x.data():{recipes:[]};NUTS.recipes=NUTS.recipes||[];fillNuts();if(tab==='care')render()},()=>{});
+});
+const lightsAt=key=>{try{const I=GA.spaceInfo(garden,Object.values(plants).filter(p=>p.status==='active'),camList(),key);return I&&I.lights}catch(e){return null}};
+const powerNow=()=>GP.compute(garden,POWER,lightsAt);
+const kid=k=>String(k).replace(/[^\w-]/g,'_');
+function costOf(id){const r=GP.plantCost(powerNow(),garden,plants,id,today());return r&&r.cost>=0.005?`about ${GP.money(r.cost)} of electricity`:''}
+function costLine(id){const r=GP.plantCost(powerNow(),garden,plants,id,today());if(!r||r.cost<0.005)return'';return `<p class="s">Electricity: about <b>${GP.money(r.cost)}</b> over ${plural(r.days,'day')}${r.share>1?`, its share of ${esc(r.place)} with ${r.share-1} other plant${r.share>2?'s':''}`:''}. An estimate, from the watts in Setup.</p>`}
+function fillExtras(){fillPower();fillNuts();fillBk()}
+function fillPower(force){const e=$('powerBox');if(!e||!garden)return;const a=document.activeElement;if(!force&&a&&e.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;
+ const C=powerNow(),R=C.rate,P=POWER||{},L=P.light||{},D=P.dev||{},X=P.extra||{},val=v=>v===undefined||v===null?'':String(v);
+ const num=(id,v,ph,extra='')=>inp(id,'number',val(v),`min="0" step="any" inputmode="decimal" ${ph?`placeholder="${esc(String(ph))}"`:''} ${extra}`);
+ e.innerHTML=`<p class="note">An estimate of what the garden costs to run, from each device’s watts and how long it runs. The watts are on each device’s label or box.</p>
+ <form id="pw-f"><div class="two">${fld('pw-zip','ZIP code',inp('pw-zip','text',val(P.zip),'inputmode="numeric" autocomplete="postal-code" maxlength="10"'))}${fld('pw-own','Your own price, ¢ per kWh (optional)',num('pw-own',P.own,R&&!R.own?R.cents:''))}</div>
+ <p class="s">${R?(R.own?`Using your own price: <b>${R.cents}¢</b> per kWh.`:`${esc(R.name)} average for homes: <b>${R.cents}¢</b> per kWh, ${esc(R.month)}, from the ${esc(R.source)}. Your bill’s price, with delivery and fees, may differ.`):'Type a ZIP code to use your state’s average price, or your own price from your bill.'}</p>
+ ${C.places.map(pl=>`<h3>${esc(pl.name)}</h3>
+  ${pl.light?`<div class="two">${fld('pw-lw-'+kid(pl.key),'Light, watts',num('pw-lw-'+kid(pl.key),(L[pl.key]||{}).w))}${fld('pw-lh-'+kid(pl.key),'Light, hours a day',num('pw-lh-'+kid(pl.key),(L[pl.key]||{}).hours,pl.hours||18,'max="24"'))}</div>`:''}
+  ${pl.devices.map(d=>`<div class="two">${fld('pw-dw-'+kid(d.id),esc(d.name||(d.kind==='heater'?'Heater':'Humidifier'))+', watts',num('pw-dw-'+kid(d.id),(D[d.id]||{}).w))}${fld('pw-dp-'+kid(d.id),'Runs, % of the time',num('pw-dp-'+kid(d.id),(D[d.id]||{}).pct,d.kind==='heater'?30:50,'max="100"'))}</div>`).join('')}
+  <div class="three">${fld('pw-xp-'+kid(pl.key),'Pumps, watts',num('pw-xp-'+kid(pl.key),(X[pl.key]||{}).pump))}${fld('pw-xf-'+kid(pl.key),'Fans, watts',num('pw-xf-'+kid(pl.key),(X[pl.key]||{}).fan))}${fld('pw-xo-'+kid(pl.key),'Other, watts',num('pw-xo-'+kid(pl.key),(X[pl.key]||{}).other))}</div>
+  ${pl.kwh?`<p class="s">${pl.kwh.toFixed(2)} kWh a day${R?`: about <b>${GP.money(pl.cost)}</b> a day, ${GP.money(pl.cost*30)} a month`:''}.</p>`:''}`).join('')}
+ <div class="row"><button class="go">Save</button></div></form>
+ ${C.kwh&&R?`<p><b>The whole garden: about ${GP.money(C.cost*30)} a month</b>, ${C.kwh.toFixed(1)} kWh a day. Each plant’s share shows on its page.</p>`:''}
+ <p class="s">Pumps and fans count as running all day. Heaters and humidifiers switch on and off by themselves, so guess how much of the time they run: about 30% for a heater in a cool room is common.</p>`;
+ $('pw-f').onsubmit=ev0=>{ev0.preventDefault();const g=id=>{const x=$(id);return x&&x.value!==''?+x.value:undefined};const zip=$('pw-zip').value.trim();
+  if(zip&&!GP.stateOf(zip)){toast('That ZIP code isn’t one I know. Type 5 digits, or leave it empty and use your own price.');return}
+  const N={zip,own:g('pw-own'),light:{},dev:{},extra:{}};
+  for(const pl of C.places){if(pl.light)N.light[pl.key]={w:g('pw-lw-'+kid(pl.key)),hours:g('pw-lh-'+kid(pl.key))};for(const d of pl.devices)N.dev[d.id]={w:g('pw-dw-'+kid(d.id)),pct:g('pw-dp-'+kid(d.id))};N.extra[pl.key]={pump:g('pw-xp-'+kid(pl.key)),fan:g('pw-xf-'+kid(pl.key)),other:g('pw-xo-'+kid(pl.key))}}
+  POWER=JSON.parse(JSON.stringify(N));put('settings/power',POWER);fillPower(true);toast('Saved')}}
+
+/* nutrient recipes: the doses on the bottle, per gallon or per litre */
+const UNITS_N=[['ml','ml'],['tsp','tsp'],['tbsp','tbsp'],['g','g']],GAL=3.78541;
+const STAGES_N=[['any','Any stage'],['seed','Seedlings'],['clone','Clones'],['veg','Vegetative'],['flower','Flowering'],['late','Late flowering'],['fruit','Fruiting']];
+let nutEdit=null;
+function fillNuts(force){const e=$('nutBox');if(!e)return;const a=document.activeElement;if(!force&&a&&e.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;const R=NUTS.recipes||[],ed=nutEdit&&nutEdit!=='new'?R.find(r=>r.id===nutEdit):null,f=ed||{name:'',stage:'veg',per:'gal',parts:[],ec:'',ph:''};
+ const rows=[...(f.parts||[]),{},{},{},{}].slice(0,Math.max(4,(f.parts||[]).length+1));
+ e.innerHTML=`<p class="note">Save the doses from your nutrients’ labels once. The Care tab then works out how much of each to add for a reservoir, in <b>Mix nutrients</b> under each system.</p>
+ ${R.length?R.map(r=>`<div class="ev"><span><b>${esc(r.name)}</b>, ${esc((STAGES_N.find(x=>x[0]===r.stage)||['',''])[1].toLowerCase())}: ${esc(r.parts.map(p=>`${p.name} ${p.amt} ${p.u}`).join(', '))} per ${r.per==='L'?'litre':'gallon'}</span><button class="link" data-a="nutedit" data-v="${esc(r.id)}">Change</button><button class="x" data-a="nutdel" data-v="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="s">No recipes yet.</p>'}
+ ${nutEdit?`<form id="nut-f"><h3>${ed?'Change recipe':'New recipe'}</h3><div class="two">${fld('nt-name','Name',inp('nt-name','text',f.name,'maxlength="50" required placeholder="Veg, weeks 1 to 3"'))}${fld('nt-stage','For',`<select id="nt-stage">${opt(STAGES_N,f.stage)}</select>`)}</div>
+  ${fld('nt-per','The amounts below are for each',`<select id="nt-per">${opt([['gal','gallon of water'],['L','litre of water']],f.per)}</select>`)}
+  ${rows.map((p,i)=>`<div class="three">${fld('nt-pn'+i,'Nutrient',inp('nt-pn'+i,'text',p.name||'','maxlength="40" placeholder="Part A"'))}${fld('nt-pa'+i,'Amount',inp('nt-pa'+i,'number',p.amt??'','min="0" step="any" inputmode="decimal"'))}${fld('nt-pu'+i,'Unit',`<select id="nt-pu${i}">${opt(UNITS_N,p.u||'ml')}</select>`)}</div>`).join('')}
+  <div class="two">${fld('nt-ec','Target EC, mS/cm (optional)',inp('nt-ec','number',f.ec??'','min="0" max="10" step="0.01" inputmode="decimal"'))}${fld('nt-ph','Target pH (optional)',inp('nt-ph','number',f.ph??'','min="0" max="14" step="0.1" inputmode="decimal"'))}</div>
+  <div class="row"><button class="go">Save recipe</button><button type="button" data-a="nutcancel">Cancel</button></div></form>`:'<div class="row"><button data-a="nutnew">Add a recipe</button></div>'}
+ <p class="s">Follow your nutrient maker’s feeding chart, and start weaker for seedlings and clones. The mixer can make any recipe weaker.</p>`;
+ const F=$('nut-f');if(F)F.onsubmit=x=>{x.preventDefault();const parts=rows.map((_,i)=>({name:$('nt-pn'+i).value.trim(),amt:+$('nt-pa'+i).value,u:$('nt-pu'+i).value})).filter(p=>p.name&&p.amt>0);
+  if(!parts.length){toast('Add at least one nutrient with its amount.');return}
+  const r={id:ed?ed.id:uid(),name:$('nt-name').value.trim()||'Recipe',stage:$('nt-stage').value,per:$('nt-per').value,parts,ec:$('nt-ec').value?+$('nt-ec').value:'',ph:$('nt-ph').value?+$('nt-ph').value:''};
+  const N={...NUTS,recipes:ed?NUTS.recipes.map(q=>q.id===r.id?r:q):[...(NUTS.recipes||[]),r]};nutEdit=null;NUTS=N;put('settings/nutrients',N);fillNuts(true);toast('Recipe saved')}}
+/* the mixer, under each water system on the Care tab */
+function mixer(r){const R=NUTS.recipes||[],c=care[r.id]||{},st=GC.stageOf(Object.values(plants).filter(p=>p.status==='active'&&p.res===r.id),Date.now()).key||'veg';
+ const sorted=[...R].sort((a,b)=>(b.stage===st)-(a.stage===st)),pick=c.recipe&&R.some(q=>q.id===c.recipe)?c.recipe:(sorted[0]||{}).id;
+ return `<details class="more mix" data-r="${r.id}"><summary>Mix nutrients</summary>${R.length?`
+  <div class="two">${fld('mx-v-'+r.id,'Water to mix',inp('mx-v-'+r.id,'number',c.vol||'','min="0" step="any" inputmode="decimal" data-mx placeholder="5"'))}${fld('mx-u-'+r.id,'In',`<select id="mx-u-${r.id}" data-mx>${opt([['gal','gallons'],['L','litres']],c.volU||'gal')}</select>`)}</div>
+  <div class="two">${fld('mx-r-'+r.id,'Recipe',`<select id="mx-r-${r.id}" data-mx>${opt(sorted.map(q=>[q.id,q.name+(q.stage===st?' (for these plants)':'')]),pick)}</select>`)}${fld('mx-s-'+r.id,'Strength',`<select id="mx-s-${r.id}" data-mx>${opt([['100','Full'],['75','3/4'],['50','Half'],['25','1/4']],String(c.strength||100))}</select>`)}</div>
+  <div class="mxout" id="mx-o-${r.id}">${mixText(r.id,{r:pick,v:c.vol||'',u:c.volU||'gal',s:String(c.strength||100)})}</div>
+  <label class="chk" for="mx-w-${r.id}"><input type="checkbox" id="mx-w-${r.id}" checked>This is a full water change</label>
+  <div class="row"><button data-a="mixlog" data-v="${r.id}" ${off()}>Log this mix</button></div>`:`<p class="s">Add your nutrients’ doses in Setup, under Nutrient recipes. Then this works out how much of each to add.</p>`}</details>`}
+function mixNow(rid,V){const g=id=>$(id)?$(id).value:'',x=V||{r:g('mx-r-'+rid),v:g('mx-v-'+rid),u:g('mx-u-'+rid),s:g('mx-s-'+rid)},R=(NUTS.recipes||[]).find(q=>q.id===x.r);if(!R)return null;
+ const vol=+x.v,u=x.u||'gal',k=+x.s/100||1;if(!(vol>0))return{R,vol:0,u,k,parts:[]};
+ const water=R.per==='L'?(u==='L'?vol:vol*GAL):(u==='gal'?vol:vol/GAL);
+ return{R,vol,u,k,parts:R.parts.map(p=>({name:p.name,u:p.u,amt:p.amt*water*k}))}}
+const fmtAmt=(a,u)=>{if(u==='ml')return a>=1000?(a/1000).toFixed(2)+' L':(a>=100?Math.round(a):a.toFixed(1))+' ml';if(u==='g')return(a>=100?Math.round(a):a.toFixed(1))+' g';const ml=a*(u==='tsp'?4.92892:14.7868);return a.toFixed(2)+' '+u+' ('+(ml>=100?Math.round(ml):ml.toFixed(1))+' ml)'};
+function mixText(rid,V){const m=mixNow(rid,V);if(!m)return'';if(!m.vol)return'<p class="s">Type how much water you are mixing.</p>';
+ return `<p><b>For ${m.vol} ${m.u==='L'?'litres':'gallons'}${m.k<1?` at ${Math.round(m.k*100)}% strength`:''}:</b></p><ul>${m.parts.map(p=>`<li><b>${esc(fmtAmt(p.amt,p.u))}</b> ${esc(p.name)}</li>`).join('')}</ul>${m.R.ec||m.R.ph?`<p class="s">Aim for${m.R.ec?` EC about ${(m.R.ec*m.k).toFixed(2)}`:''}${m.R.ec&&m.R.ph?' and':''}${m.R.ph?` pH ${m.R.ph}`:''}. Add each part separately and stir between them. Check pH last.</p>`:'<p class="s">Add each part separately and stir between them. Check pH last.</p>'}`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.matches('[data-mx]'))return;const d=t.closest('.mix');if(d)$('mx-o-'+d.dataset.r).innerHTML=mixText(d.dataset.r)},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.matches('[data-mx]'))return;const d=t.closest('.mix');if(d)$('mx-o-'+d.dataset.r).innerHTML=mixText(d.dataset.r)},true);
+
+/* daily backups */
+async function fillBk(fresh){const e=$('bkBox');if(!e)return;if(!BK||fresh)try{BK=await api('/api/backups')}catch(err){e.innerHTML='';return}
+ const B=BK,L=B.list||[];
+ e.innerHTML=`<h3>Daily backups</h3><p class="note">Every day GrowDouble saves a backup of these records by itself. The 14 newest are kept here.</p>
+ <label class="chk" for="bk-d"><input type="checkbox" id="bk-d" ${B.drive?'checked':''}>Also copy each one to Google Drive, into a Backups folder next to the photos</label>
+ ${B.apk?`<label class="chk" for="bk-l"><input type="checkbox" id="bk-l" ${B.downloads?'checked':''}>Also keep a copy in this phone’s Downloads, in a GrowDouble folder. It stays even if the app is removed.</label>`:''}
+ <p class="s">${B.drive&&!B.driveOn?'Google Drive isn’t connected, so nothing goes there yet: connect it in the setup guide, step 8. ':''}${B.last&&B.last.day?`Last backup ${esc(day(B.last.day))}${B.last.drive==='ok'?', copied to Google Drive':B.last.drive?`. Google Drive: ${esc(B.last.drive.replace(/\.$/,''))}`:''}.`:''}</p>
+ ${L.length?`<details class="more"><summary>${plural(L.length,'backup')} on this phone</summary>${L.map(b=>`<div class="ev"><span>${esc(day(b.day))}, ${Math.max(1,Math.round(b.size/1024))} KB</span><button class="link" data-a="bkget" data-v="${esc(b.name)}">Download</button></div>`).join('')}</details>`:''}
+ <div class="row"><button data-a="bknow">Back up now</button></div>`;
+ const sv=async()=>{try{BK=await api('/api/backups',{drive:$('bk-d').checked,...($('bk-l')?{downloads:$('bk-l').checked}:{})});fillBk();toast('Saved')}catch(err){toast(err.message)}};
+ $('bk-d').onchange=sv;if($('bk-l'))$('bk-l').onchange=sv}
+Object.assign(DO,{
+ nutnew:()=>{nutEdit='new';fillNuts(true);$('nt-name')&&$('nt-name').focus()},
+ nutedit:b=>{nutEdit=b.dataset.v;fillNuts(true)},
+ nutcancel:()=>{nutEdit=null;fillNuts(true)},
+ nutdel:b=>{const was=copy(NUTS),N={...NUTS,recipes:NUTS.recipes.filter(r=>r.id!==b.dataset.v)};NUTS=N;act('Recipe deleted',[['settings/nutrients',N]]);fillNuts(true)},
+ mixlog:b=>{const rid=b.dataset.v,m=mixNow(rid);if(!m||!m.vol){toast('Type how much water you are mixing first.');return}
+  const c=copy(care[rid]||{log:[]});c.log=[...(c.log||[])];c.vol=m.vol;c.volU=m.u;c.recipe=m.R.id;c.strength=Math.round(m.k*100);
+  const text=`Mixed ${m.vol} ${m.u==='L'?'L':'gal'} of ${m.R.name}${m.k<1?` at ${Math.round(m.k*100)}%`:''}: ${m.parts.map(p=>`${p.name} ${fmtAmt(p.amt,p.u)}`).join(', ')}`.slice(0,200);
+  if($('mx-w-'+rid)&&$('mx-w-'+rid).checked)c.log.push(ev('water',today()));c.log.push(ev('read',today(),{text}));act('Mix logged',[['care/'+rid,c]])},
+ bknow:async()=>{try{BK=await api('/api/backups',{now:1});toast('Backed up');fillBk()}catch(err){toast(err.message)}},
+ bkget:async b=>{try{const r=await fetch('/api/backups/'+encodeURIComponent(b.dataset.v));if(!r.ok)throw new Error('That backup isn’t here any more.');const t=await r.text();const d=await window.store.use('downloads');await d.save({filename:'growdouble-'+b.dataset.v,data:t});toast('Downloaded')}catch(err){toast(err.message)}}
+});
+
 /* Moving from Termux to the Android app's own copy (lib/move.js). Shown only in Termux's copy, opened inside the app. */
 {const MV={t:0,s:null};
  const gb=n=>(n/1e9).toFixed(n<1e10?2:1)+' GB',fmtN=n=>Number(n||0).toLocaleString();

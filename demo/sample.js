@@ -71,6 +71,13 @@
     out['care/pots'] = {log: [{id: id(), k: 'water', d: d(3)}, {id: id(), k: 'water', d: d(1)}]};
     out['care/table'] = {log: [{id: id(), k: 'water', d: d(12)}, {id: id(), k: 'read', d: d(12), ph: 6, ec: 1.2}]};
     out['care/nft'] = {log: [{id: id(), k: 'water', d: d(6)}]};
+    /* sample electricity and nutrient settings, so those parts of Setup and Care have something to show */
+    out['settings/power'] = {zip: '80202', light: {room: {w: 320, hours: 14}, tent: {w: 150}, 'cabinet/cabinet-c1': {w: 24}, 'cabinet/cabinet-c2': {w: 40}},
+      dev: {'tent-heat1': {w: 200, pct: 25}, 'tent-mist1': {w: 38, pct: 50}, 'cabinet-mist1': {w: 30, pct: 40}}, extra: {tent: {pump: 5, fan: 20}, room: {fan: 25}, 'cabinet/cabinet-c1': {pump: 4}}};
+    out['settings/nutrients'] = {recipes: [
+      {id: 'r1', name: 'Sample veg recipe', stage: 'veg', per: 'gal', parts: [{name: 'Part A', amt: 4, u: 'ml'}, {name: 'Part B', amt: 4, u: 'ml'}, {name: 'Cal-mag', amt: 2, u: 'ml'}], ec: 1.4, ph: 5.8},
+      {id: 'r2', name: 'Sample clone recipe', stage: 'clone', per: 'gal', parts: [{name: 'Part A', amt: 1.5, u: 'ml'}, {name: 'Part B', amt: 1.5, u: 'ml'}], ec: 0.5, ph: 5.8}]};
+    out['care/tank'].vol = 5; out['care/tank'].volU = 'gal';
     return out;
   }
 

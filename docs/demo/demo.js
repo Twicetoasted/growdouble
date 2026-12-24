@@ -124,7 +124,11 @@
       const res = new Set((c ? c.zones : []).filter(q => z === 'all' || q.id === z).map(q => q.res)), C = care();
       return {rows: S.trend(m[1], z, days, now), first: stamp(new Date(S.slots(now, S.SINCE * DAY)[0])), marks: [...res].flatMap(k => ((C[k] || {}).log || []).filter(e => e.d >= from && (e.k === 'water' || e.k === 'read')).map(e => ({d: e.d, t: e.k === 'water' ? 'Water changed' : 'Reading or nutrients'})))};
     }],
-    ['DELETE', /^\/api\/photo\//, () => ({ok: 1})]
+    ['DELETE', /^\/api\/photo\//, () => ({ok: 1})],
+    ['GET', /^\/api\/backups$/, () => ({list: [], drive: true, downloads: false, driveOn: false, apk: false})],
+    ['POST', /^\/api\/backups$/, () => { throw new Nope(`${DEMO}, no backups are made. GrowDouble makes one every day by itself.`); }],
+    ['GET', /^\/api\/ntfy\/summary$/, () => ({title: 'Garden today', message: ''})],
+    ['POST', /^\/api\/ntfy\/summary$/, () => ({ok: false, err: `${DEMO}, nothing is sent. With GrowDouble running, the summary goes to your phone.`})]
   ];
   const realFetch = window.fetch.bind(window);
   window.fetch = async (input, o = {}) => {

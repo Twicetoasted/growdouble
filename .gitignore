@@ -11,3 +11,4 @@ android/build/
 *.keystore
 *.jks
 rclone.conf
+view/build/
