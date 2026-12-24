@@ -1,7 +1,18 @@
 {
  "name": "GrowDouble",
- "version": "2.35",
+ "version": "2.36",
  "history": [
+  {
+   "version": "2.36",
+   "date": "2026-12-24",
+   "changes": [
+    "Cannabis in 3D looks the way it grows: serrated fan leaves with a midrib and veins, from one leaflet at the first node to 7 or 9, in opposite pairs turned a quarter turn at each node, a side branch in every leaf joint so the plant forms a cone, and leaves that droop low down and reach up near the top",
+    "Seedlings show two round seed leaves; clones a short cut stem with a few leaves; flowering plants dense colas of calyxes with white hairs that turn orange as the weeks in flower go by, small frosty sugar leaves and fewer big leaves near the top",
+    "Sweet potatoes show trailing vines that spread across the lid, slide along walls in tight spaces and drape over the edge where there is room, with heart-shaped leaves on long stalks held up to the light. Leaves are green unless the variety says purple; a lobed variety gets lobed leaves",
+    "Leaf color still follows the camera readings, yellow and brown low, middle or high on the plant",
+    "The new plants are drawn with far fewer triangles than before, so the 3D view runs smoother on slower phones"
+   ]
+  },
   {
    "version": "2.35",
    "date": "2026-12-24",

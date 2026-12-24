@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.35</title>
+<title>GrowDouble 2.36</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -66,7 +66,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title" class="t-outline">GrowDouble <small>2.35</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title" class="t-outline">GrowDouble <small>2.36</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -147,7 +147,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.35</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.36</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -159,6 +159,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 <script src="charts.js"></script>
 <script src="analyze.js"></script>
 <script src="photos.js"></script>
+<script src="flora3d.js"></script>
 <script src="sample.js"></script><script src="fixture.js"></script><script src="demo.js"></script><script src="shim.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
@@ -501,7 +502,7 @@ function openCup(res,n){
  look(resOf(res));id?show({k:'plant',id},'plants'):show({k:'add',res,site:n},'plants')}
 
 const DO={
- cup:b=>openCup(b.dataset.v,+b.dataset.n),look:b=>look(resOf(b.dataset.v)),plant:b=>{const p=plants[b.dataset.v];if(p&&p.status==='active'&&resOf(p.res)){if(follow)follow3d(resOf(p.res).unit);else look(resOf(p.res))}show({k:'plant',id:b.dataset.v})},
+ cup:b=>openCup(b.dataset.v,+b.dataset.n),look:b=>look(resOf(b.dataset.v)),plant:b=>{const p=plants[b.dataset.v];if(p&&p.status==='active'&&resOf(p.res)){if(follow)follow3d(areaFrom(p.res));else look(resOf(p.res))}show({k:'plant',id:b.dataset.v})},
  add:b=>{look(resOf(b.dataset.v));show({k:'add',res:b.dataset.v,site:free(b.dataset.v)[0]})},home:()=>show({k:'home'},'plants'),history:()=>show({k:'home'},'history'),
  care:b=>{show({k:'home'},'care');const e=$('care-'+b.dataset.v);e&&e.scrollIntoView()},more:b=>{more=b.dataset.v;render(true)},
  move:b=>{mode={k:'move',ids:[b.dataset.v]};show({k:'home'},'plants')},cancel:endMode,ready:b=>{const ids=b.dataset.v.split(' ').filter(i=>plants[i]);mode={k:'select',ids};look(resOf(plants[ids[0]].res));show({k:'home'},'plants')},movesel:()=>{mode={k:'move',ids:mode.ids};render(true)},
@@ -549,7 +550,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML='GrowDouble <small>2.35</small><span class="by">by TwiceToasted</span>';lookTitle()};
+const title=()=>{$('title').innerHTML='GrowDouble <small>2.36</small><span class="by">by TwiceToasted</span>';lookTitle()};
 /* the title style: Outlined (heavy letters with a white outline), Lines (parallel neon-style strokes) or Simple, kept in settings/look so every phone shows the same */
 const LOOKS=[['outline','Outlined','Heavy letters, white outline'],['lines','Lines','Thin neon-style strokes'],['plain','Simple','Plain letters, no outline']];
 let LOOK=(()=>{try{return JSON.parse(localStorage.getItem('gd-look'))||{}}catch(e){return {}}})();
@@ -1343,6 +1344,8 @@ const z=d/2-3,g2=[];
    S.makeTranslation(q.x,0,q.z).multiply(A.makeScale(fx,1,fz)).multiply(Bm.makeTranslation(-q.x,0,-q.z));
    lists.forEach((l,k)=>{for(let j=st[k];j<en[k];j++){const m=l[j].isMatrix4?l[j]:l[j][0];m.premultiply(S)}})})}
  const stemG=new T.CylinderGeometry(.55,1,1,7),budG=new T.IcosahedronGeometry(1,1),pickG=new T.CylinderGeometry(1,1,1,10);
+ /* cannabis and sweet potato, drawn the way they grow (flora3d.js) */
+ const F=window.GDFlora?GDFlora(T):null,fdays=p=>{const e=(p.log||[]).filter(e=>e.k==='stage'&&e.to==='flower').sort((a,b)=>a.d<b.d?-1:1).pop();return e?Math.max(0,(Date.now()-new Date(e.d+'T12:00'))/864e5):0};
  const leafM=std({color:0xffffff,roughness:.62,side:2}),stemM=std({color:col('#5f8a3a'),roughness:.7}),vineM=std({color:col('#5b2d48'),roughness:.7}),budM=std({color:0xffffff,roughness:.55}),pickM=new T.MeshBasicMaterial({visible:false});
  const ringM={},ringOf=h=>ringM[h]||(ringM[h]=std({color:col(h),roughness:.45,emissive:col(h),emissiveIntensity:.04})),hotM=std({color:col('#ff2fa0'),emissive:col('#ff2fa0'),emissiveIntensity:.3});
  const rnd=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)+0x6D2B79F5|0)>>>0)/4294967296};
@@ -1351,27 +1354,30 @@ const z=d/2-3,g2=[];
   if(s.f){s.G.remove(s.f);s.f.traverse(o=>o.isInstancedMesh&&o.dispose())}
   const fg=crowd<=12?fanG:fanS,f=s.f=new T.Group(),head=Math.max(2,(s.c.under||s.c.h-2)-s.y-1),L=[],ST=[],B=[],FL=[],HL=[],PS=[],e=new T.Object3D(),rad=r.rad;s.tip={};
   /* the walls around this system, as seen from its middle */
-  const[x0,x1,z0,z1]=s.lim,lists=[ST,L,FL,HL,PS,B],geos=[stemG,leafG,fg,heartG,stemG,budG],marks=[];
+  const BT=F?Object.fromEntries(Object.keys(F.KINDS).map(k=>[k,[]])):{},add=(k,m,c)=>BT[k].push([m,c]);
+  const[x0,x1,z0,z1]=s.lim,lists=[ST,L,FL,HL,PS,B,...Object.values(BT)],geos=[stemG,leafG,fg,heartG,stemG,budG,...Object.keys(BT).map(k=>F.KINDS[k].g)],marks=[];
   for(const q of r.sites){const id=inCup(r.id,q.n),p=id&&plants[id],chosen=id&&(page.k==='plant'&&page.id===id||mode&&mode.ids.includes(id));
    const ht=p?Math.min(head,heightOf(p)||stg(p.stage)[3]):0,pk=new T.Mesh(pickG,pickM);pk.position.set(q.x,s.y+Math.max(1.2,ht)/2,q.z);pk.scale.set(rad,Math.max(1.2,ht),rad);pk.userData.site=[r.id,q.n];f.add(pk);s.tip[q.n]=ht;
    if(p||mode&&mode.k==='move'){const t=new T.Mesh(new T.TorusGeometry(rad,(chosen?.2:.12)*Math.max(1,rad/2.4),6,28),chosen||!p?hotM:ringOf(stg(p.stage)[1]));t.rotation.x=P/2;t.position.set(q.x,s.y+.22,q.z);f.add(t)}
    if(!p)continue;
    const room=Math.max(1.5,Math.min(x1-q.x,q.x-x0,z1-q.z,q.z-z0));marks.push([q,lists.map(l=>l.length)]);
-   if(isCan(p)){weed(p,q.x,s.y,q.z,ht,rnd(id),e,ST,L,FL,B,room,id,thin);continue}
-   if(isPot(p)){potato(p,q.x,s.y,q.z,ht,rnd(id),e,PS,HL,room,id);continue}
+   const o={p,x:q.x,y0:s.y,z:q.z,H:ht,len:heightOf(p)||stg(p.stage)[3],head,R:rnd(id),add,room,thin,lim:s.lim,lid:r.w&&r.d?[r.w/2,r.d/2,r.h||8]:null,hue:(k,b)=>hue(id,k,b),days:fdays(p)};
+   if(isCan(p)){if(F)F.cannabis(o);else weed(p,q.x,s.y,q.z,ht,rnd(id),e,ST,L,FL,B,room,id,thin);continue}
+   if(isPot(p)){if(F)F.potato(o);else potato(p,q.x,s.y,q.z,ht,rnd(id),e,PS,HL,room,id);continue}
    const R=rnd(id),N=Math.round(Math.min(22,4+ht*1.1)),cap=r.leaf*(.8+.2*Math.min(1,ht/10));let a=R()*6;
    e.rotation.set(0,0,0);e.position.set(q.x,s.y+ht*.46,q.z);e.scale.set(.05+ht*.012,ht*.95+.3,.05+ht*.012);e.updateMatrix();ST.push(e.matrix.clone());
    for(let i=0;i<N;i++){const k=N>1?i/(N-1):0,len=Math.max(.55,Math.min(cap,ht*.5*(1-.5*k)));a+=2.399+R()*.3;e.position.set(q.x,s.y+ht*(.24+.7*k),q.z);e.rotation.set(0,0,0);e.rotateY(a);e.rotateX(-.15-.75*k-R()*.25);e.scale.set(len*1.25,len,len);e.updateMatrix();const[ys,bs]=hue(id,k,0),qq=seen[id]?R():1,yl=p.flag||qq<ys,br=!yl&&qq<ys+bs;L.push([e.matrix.clone(),new T.Color().setHSL(br?.075:yl?.15+R()*.03:.27+R()*.05,yl?.62:.5,br?.25+R()*.06:.27+.13*k+R()*.06).convertSRGBToLinear()])}
    if(p.stage==='flower'||p.stage==='fruit')for(let i=0;i<9;i++){const k=i/8,o=p.stage==='fruit'?.62:.94;e.rotation.set(0,0,0);e.position.set(q.x+Math.cos(i*2.4)*cap*.32*(1-k*.5),s.y+ht*(o+.1*k-(p.stage==='fruit'?.25*(1-k):.12)),q.z+Math.sin(i*2.4)*cap*.32*(1-k*.5));e.scale.setScalar(p.stage==='fruit'?.42:.3);e.updateMatrix();B.push([e.matrix.clone(),col(p.stage==='fruit'?'#cf2f1e':i%2?'#f6e7f0':'#f4d35e')])}
   }
   fitRoom(marks,lists,geos,x0,x1,z0,z1);
-  const inst=(g,m,list,tint)=>{if(!list.length)return;const o=new T.InstancedMesh(g,m,list.length);list.forEach((x,i)=>{o.setMatrixAt(i,tint?x[0]:x);if(tint)o.setColorAt(i,x[1])});o.castShadow=o.receiveShadow=true;o.frustumCulled=false;f.add(o)};
+  const inst=(g,m,list,tint,dm)=>{if(!list.length)return;const o=new T.InstancedMesh(g,m,list.length);list.forEach((x,i)=>{o.setMatrixAt(i,tint?x[0]:x);if(tint)o.setColorAt(i,x[1])});o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(dm)o.customDepthMaterial=dm;f.add(o)};
   inst(stemG,stemM,ST);inst(leafG,leafM,L,1);inst(fg,leafM,FL,1);inst(heartG,leafM,HL,1);inst(stemG,vineM,PS);inst(budG,budM,B,1);
+  for(const k in BT){const K=F.KINDS[k];inst(K.g,K.m,BT[k],1,K.d)}
   f.traverse(o=>o.userData.u=u);s.G.add(f)}dirty()}
  /* the cup or pot under the pointer, unless a closed door or wall is in the way */
  const cupHit=()=>{if(!sel||!sel.g.visible)return null;for(const h of ray.intersectObject(sel.g,true)){const o=h.object;if(o.userData.site)return o.userData.site;const m=o.material;if(!o.isMesh||!m||m.transparent)continue;if(m.clippingPlanes&&m.clippingPlanes.length&&sel.open)continue;if(sel.kind!=='room'&&sel.g.userData.shell.includes(m))return null}return null};
  const junk=u=>{if(!u.g)return;S.remove(u.g);u.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry&&!shared.has(o.geometry)&&o.geometry.dispose();o.shadow&&o.shadow.map&&o.shadow.map.dispose()});u.g=null};
- const shared=new Set([leafG,fanG,fanS,heartG,stemG,budG,pickG]);
+ const shared=new Set([leafG,fanG,fanS,heartG,stemG,budG,pickG,...(F?F.geos:[])]);
  const make=u=>{junk(u);
   const g=u.g=new T.Group();u.flows=[];u.lamps=[];u.under=[];u.seat={};u.rule2=null;const M=mats();({tent,cabinet,room})[u.kind](u,g,M);heat(u,g,M);rules(u,g);g.traverse(o=>o.userData.u=u);S.add(g);u.pose(u.t);sync(u);flora(u)};
  function sync(u){
