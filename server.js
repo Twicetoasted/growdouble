@@ -461,6 +461,7 @@ async function api(req, res, u, me) {
     for (const k of ['urgent', 'fixed', 'click']) if (k in b) c[k] = !!b[k];
     if ('repeat' in b) { const v = Math.round(+b.repeat); if (v >= 1 && v <= 168) c.repeat = v; }
     if (b.unit === 'C' || b.unit === 'F') c.unit = b.unit;
+    if (b.clickTo === 'gdview' || b.clickTo === 'browser') c.clickTo = b.clickTo;
     if (b.summary && typeof b.summary === 'object') for (const k of ['day', 'week']) { const v = b.summary[k]; if (!v || typeof v !== 'object') continue;
       if ('on' in v) c.summary[k].on = !!v.on; if (/^\d\d:\d\d$/.test(v.at || '')) c.summary[k].at = v.at; if (k === 'week' && /^[0-6]$/.test(String(v.day))) c.summary.week.day = +v.day; }
     conf.ntfy = c; saveConf(); if (b.resend) ntfy.reset(); if (c.on) setTimeout(ntfy.check, 1000);

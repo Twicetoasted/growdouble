@@ -33,3 +33,6 @@ Notifications come from GrowDouble running in Termux, or from the Android app's 
 
 In the same section, tick **A daily summary of the garden** and choose a time, or **A weekly roundup** with its day and time. Each summary says, for every area with a hygrometer, its lowest and highest temperature and humidity, its average VPD, and how much of the time the VPD was in the target for its plants' stage. It also lists what needs attention, how many plants are growing, new or finished, the water changes and readings logged, and the electricity cost, if you've entered your devices' watts under Electricity. Summaries come as quiet notifications. **Send today's summary now** sends one straight away, to see how it looks.
 
+## Open GD View instead of the browser
+
+If the phone that gets the notifications has GD View (see `view/README.md`), set **Open it in** to **The GD View app**, under Open GrowDouble when I tap one. Tapping a notification then opens GD View, which opens GrowDouble. Phones without GD View can't open that link, so leave it on The web browser if others use the same topic.

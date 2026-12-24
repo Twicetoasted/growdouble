@@ -6,6 +6,7 @@ A small Android app that opens GrowDouble running on another phone on the same W
 - **Passcode:** asks once for the passcode set in GrowDouble's Setup, under Other devices, and remembers it on this phone.
 - **Back** goes back in GrowDouble. At its first page, Back shows GD View's own screen, to search again or type an address. Back again closes it.
 - Downloads (backups, timelapses, climate files) go to this phone's Downloads.
+- **Notifications open GD View:** in GrowDouble's Setup, under Notifications, set **Open it in** to **The GD View app**. Tapping an ntfy notification then opens GD View instead of the browser.
 - **Home Screen widget:** touch and hold the Home Screen, choose Widgets, then GD View. It shows the temperature, humidity and VPD of each area, with a green, amber or red dot for whether the air is in its target, and how many things need attention. It updates every 15 minutes while the phone is on your home Wi-Fi, and when you tap ↻. Away from home it keeps the latest it had, with its time.
 
 The phone running GrowDouble needs Other devices turned on in its Setup, with a passcode.

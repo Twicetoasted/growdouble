@@ -1,7 +1,14 @@
 {
  "name": "GrowDouble",
- "version": "2.28",
+ "version": "2.29",
  "history": [
+  {
+   "version": "2.29",
+   "date": "2026-12-24",
+   "changes": [
+    "Tapping a notification can open the GD View app instead of the web browser: Setup, Notifications, Open it in. Needs GD View 1.2 or later"
+   ]
+  },
   {
    "version": "2.28",
    "date": "2026-12-24",

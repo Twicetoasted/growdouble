@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.28</title>
+<title>GrowDouble 2.29</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -48,7 +48,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title">GrowDouble <small>2.28</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title">GrowDouble <small>2.29</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -127,7 +127,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.28</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.29</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -502,7 +502,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML='GrowDouble <small>2.28</small><span class="by">by TwiceToasted</span>'};
+const title=()=>{$('title').innerHTML='GrowDouble <small>2.29</small><span class="by">by TwiceToasted</span>'};
 async function commit(fn,msg,quiet){
  const was=copy(garden),raw=copy(garden);fn(raw);const g=GD.normalize(raw);adopt(g);title();panel();render(true);if(!quiet)G&&G.fly();posting++;say('saving');
  try{await api('/api/garden',g);fresh=false;say('saved');if(msg)toast(msg,()=>commit(q=>{for(const k in q)delete q[k];Object.assign(q,was)}))}
@@ -817,7 +817,9 @@ async function fillNtfy(fresh){const e=$('ntfy');if(!e)return;if(!NT||fresh)try{
   <label class="chk" for="n-sw"><input type="checkbox" id="n-sw" ${c.summary&&c.summary.week.on?'checked':''}>A weekly roundup</label>
   <div class="two">${fld('n-swd','On',`<select id="n-swd">${opt(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>[String(i),d]),String(c.summary?c.summary.week.day:0))}</select>`)}${fld('n-swt','At',inp('n-swt','time',c.summary?c.summary.week.at:'08:00'))}</div>
   <p class="s">Each says how the air was in every area, what needs attention, what happened with the plants and care, and the electricity cost.</p>
-  <label class="chk" for="n-click"><input type="checkbox" id="n-click" ${c.click?'checked':''}>Open GrowDouble when I tap one${c.lan?'':' (needs Other devices turned on in the setup guide)'}</label>
+  <label class="chk" for="n-click"><input type="checkbox" id="n-click" ${c.click?'checked':''}>Open GrowDouble when I tap one</label>
+  ${fld('n-clickto','Open it in',`<select id="n-clickto">${opt([['gdview','The GD View app (Android)'],['browser','The web browser']],c.clickTo||'browser')}</select>`)}
+  <p class="s">${(c.clickTo||'browser')==='gdview'?'Tapping a notification opens GD View on the phone that gets it. Phones without GD View can’t open the link.':'Tapping a notification opens this phone’s address in the browser.'}${c.lan?'':' Either way needs Other devices turned on in the setup guide, step 7.'}</p>
   <div class="row"><button class="go">Save</button><button type="button" data-a="ntest" ${c.topic?'':'disabled'}>Send a test</button><button type="button" data-a="nsumd" ${c.topic?'':'disabled'}>Send today’s summary now</button>${c.on?'<button type="button" data-a="nresend">Send everything current again</button>':''}</div>
  </form>
  <details class="more"><summary>Set up the phone that gets them</summary><ol class="steps"><li>Install <b>ntfy</b> from Google Play, F-Droid or the App Store.</li><li>Tap <b>+</b> and type the topic above${c.server!=='https://ntfy.sh'?`, with <b>Use another server</b> set to ${esc(c.server)}`:''}.</li><li>Tap <b>Send a test</b> here. It should arrive within seconds.</li></ol>${sub?`<p class="s">Or open <a href="${esc(sub)}" target="_blank" rel="noopener">${esc(sub)}</a> on that phone.</p>`:''}<p class="s">On ntfy.sh, keep the topic hard to guess, and don’t post it anywhere. Messages say what needs attention, such as plant names and readings, and nothing else.</p></details>
@@ -825,7 +827,7 @@ async function fillNtfy(fresh){const e=$('ntfy');if(!e)return;if(!NT||fresh)try{
  ${c.log&&c.log.length?`<details class="more"><summary>Recently sent</summary>${c.log.slice(0,12).map(l=>`<p class="s">${when(l.at)}: ${esc(l.t)} ${l.ok?'✓':`<b class="due">not sent</b>, ${esc(l.err||'')}`}</p>`).join('')}</details>`:''}`;
  $('ntfy-f').onsubmit=saveNtfy}
 async function saveNtfy(e){e&&e.preventDefault();const v=id=>$(id)&&$(id).value,ck=id=>!!($(id)&&$(id).checked);
- const b={on:ck('n-on'),topic:v('n-topic').trim(),server:v('n-server'),cats:Object.fromEntries(['climate','plant','care','app'].map(k=>[k,ck('n-c-'+k)])),repeat:+v('n-repeat'),fixed:ck('n-fixed'),quiet:{on:ck('n-quiet'),from:v('n-from'),to:v('n-to')},urgent:ck('n-urgent'),click:ck('n-click'),unit:tempU,summary:{day:{on:ck('n-sd'),at:v('n-sdt')},week:{on:ck('n-sw'),day:+v('n-swd'),at:v('n-swt')}}};
+ const b={on:ck('n-on'),topic:v('n-topic').trim(),server:v('n-server'),cats:Object.fromEntries(['climate','plant','care','app'].map(k=>[k,ck('n-c-'+k)])),repeat:+v('n-repeat'),fixed:ck('n-fixed'),quiet:{on:ck('n-quiet'),from:v('n-from'),to:v('n-to')},urgent:ck('n-urgent'),click:ck('n-click'),clickTo:v('n-clickto'),unit:tempU,summary:{day:{on:ck('n-sd'),at:v('n-sdt')},week:{on:ck('n-sw'),day:+v('n-swd'),at:v('n-swt')}}};
  const t=v('n-token');if(t&&t.trim())b.token=t.trim();if(ck('n-cleartok'))b.clearToken=1;
  if(b.on&&!b.topic){toast('Choose a topic first, or tap New.');return}
  try{NT={...NT,...await api('/api/ntfy',b)};toast(b.on?'Notifications on':'Saved');fillNtfy(true)}catch(err){toast(err.message)}}

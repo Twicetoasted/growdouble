@@ -92,6 +92,12 @@ public class MainActivity extends Activity {
     String last = prefs.getString("home", null);
     if (last != null) { address.setText(last); check(last, true); } else find();
   }
+  /* a gdview://open/ link, from a notification, while GD View is already open: bring GrowDouble back to its first page */
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i); setIntent(i);
+    Uri u = i.getData();
+    if (u != null && "gdview".equals(u.getScheme())) { if (home != null) { broken = false; web.loadUrl(home + "/"); show(true); } else find(); }
+  }
 
   /* ───────── the screen shown while finding GrowDouble, or when it can't be reached ───────── */
   private View finder() {

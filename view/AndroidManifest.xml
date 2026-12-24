@@ -8,6 +8,11 @@
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- gdview://open/ opens GrowDouble here, for example from a tapped ntfy notification -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="gdview" android:host="open"/>
+      </intent-filter>
     </activity>
     <!-- the Home Screen widget, refreshed every 15 minutes while the phone is awake, and when tapped -->
     <receiver android:name=".GlanceWidget" android:exported="false" android:label="GrowDouble climate">
