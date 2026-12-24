@@ -1,7 +1,15 @@
 {
  "name": "GrowDouble",
- "version": "2.39",
+ "version": "2.40",
  "history": [
+  {
+   "version": "2.40",
+   "date": "2026-12-24",
+   "changes": [
+    "The phone's Back button walks back through GrowDouble's menus: each tab and page you open is a step, so Back returns to the one before, with its scroll position. It works in the GrowDouble app, in GD View and in a browser. A full-screen chart or photo closes first",
+    "Opened in GD View 1.3, Setup has a GD View section with Switch phones or search my Wi-Fi, which opens GD View's own screen. Back no longer takes you there"
+   ]
+  },
   {
    "version": "2.39",
    "date": "2026-12-24",

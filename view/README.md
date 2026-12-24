@@ -4,7 +4,8 @@ A small Android app that opens GrowDouble running on another phone on the same W
 
 - **Finds GrowDouble by itself.** The first time, it looks at every address on this phone's Wi-Fi for GrowDouble (the Android app's port 8791, then Termux's 8790), and remembers what it found. If that phone's address changes, it looks again.
 - **Passcode:** asks once for the passcode set in GrowDouble's Setup, under Other devices, and remembers it on this phone.
-- **Back** goes back in GrowDouble. At its first page, Back shows GD View's own screen, to search again or type an address. Back again closes it.
+- **Back** walks back through GrowDouble's menus: the page or tab you were on before, and it closes a full-screen chart or photo. At GrowDouble's first page, press Back twice to close GD View.
+- **Switch phones or search again.** In GrowDouble, open **Setup**. The **GD View** section at the top has *Switch phones or search my Wi-Fi*, which opens GD View's own screen to search again or type an address. Back, or *Back to GrowDouble*, returns to GrowDouble.
 - Downloads (backups, timelapses, climate files) go to this phone's Downloads.
 - **Notifications open GD View:** in GrowDouble's Setup, under Notifications, set **Open it in** to **The GD View app**. Tapping an ntfy notification then opens GD View instead of the browser.
 - **Home Screen widget:** touch and hold the Home Screen, choose Widgets, then GD View. It shows the temperature, humidity and VPD of each area, with a green, amber or red dot for whether the air is in its target, and how many things need attention. It updates every 15 minutes while the phone is on your home Wi-Fi, and when you tap ↻. Away from home it keeps the latest it had, with its time.

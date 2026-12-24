@@ -63,6 +63,8 @@ public class MainActivity extends Activity {
   private SharedPreferences prefs;
   private FrameLayout root;
   private WebView web;
+  static final String VERSION = "1.3";
+  private long backAt;
   private ScrollView finderBox;
   private TextView status;
   private LinearLayout found;
@@ -83,6 +85,8 @@ public class MainActivity extends Activity {
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+    /* GrowDouble shows its GD View section in Setup (switch phones, search the Wi-Fi) when it sees this */
+    s.setUserAgentString(s.getUserAgentString() + " GDView/" + VERSION);
     web.setWebViewClient(new Client());
     web.setWebChromeClient(new Chrome());
     web.setDownloadListener(new android.webkit.DownloadListener() { @Override public void onDownloadStart(String url, String agent, String disposition, String mime, long length) { download(url, disposition, mime); } });
@@ -199,6 +203,8 @@ public class MainActivity extends Activity {
   private class Client extends WebViewClient {
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl(); if (ours(u)) return false;
+      /* GrowDouble's Setup, GD View section: show this app's own screen to switch phones or search the Wi-Fi again */
+      if ("gdview".equals(u.getScheme()) && "finder".equals(u.getHost())) { found.removeAllViews(); say("Showing GrowDouble at " + (home == null ? "" : home.replace("http://", "")) + "."); show(false); return true; }
       try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* nothing opens it */ }
       return true;
     }
@@ -246,13 +252,16 @@ public class MainActivity extends Activity {
     } catch (Exception e) { android.widget.Toast.makeText(this, "That download didn’t start.", android.widget.Toast.LENGTH_LONG).show(); }
   }
 
-  /* Back goes back in GrowDouble; at its first page it shows this app's own screen, to switch or search again */
+  /* Back walks back through GrowDouble's menus (each page and tab is a step in its history). At its first page, Back twice closes
+     GD View. This app's own screen (switch phones, search the Wi-Fi) is in GrowDouble's Setup, so Back from it returns to GrowDouble. */
   @Override public void onBackPressed() {
     if (web.getVisibility() == View.VISIBLE) {
       if (web.canGoBack()) { web.goBack(); return; }
-      say("Showing GrowDouble at " + (home == null ? "" : home.replace("http://", "")) + ". Press Back again to close.");
-      found.removeAllViews(); show(false); return;
+      long now = System.currentTimeMillis();
+      if (now - backAt > 2500) { backAt = now; android.widget.Toast.makeText(this, "Press Back again to close GD View", android.widget.Toast.LENGTH_SHORT).show(); return; }
+      super.onBackPressed(); return;
     }
+    if (home != null && !broken) { show(true); return; }
     super.onBackPressed();
   }
   @Override protected void onResume() { super.onResume(); web.onResume(); }

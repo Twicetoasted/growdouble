@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.39</title>
+<title>GrowDouble 2.40</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -66,7 +66,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title" class="t-outline">GrowDouble <small>2.39</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title" class="t-outline">GrowDouble <small>2.40</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -138,6 +138,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <div id="work"></div>
   <div id="setup" hidden><div id="units"></div>
   <div id="foot"><p class="note">Press Arrange under the 3D view to drag areas around the floor.</p><div class="row"><button id="reset">Line the areas up again</button></div></div>
+  <section class="sec" id="gdvSec" hidden><h2 class="sh">GD View</h2><p class="note">This phone opens GrowDouble from <b id="gdvAt"></b> with GD View. To open it from another phone, search your Wi-Fi again, or type an address.</p><div class="row"><a class="btn" id="gdvFind" href="gdview://finder">Switch phones or search my Wi-Fi</a></div></section>
   <section class="sec"><h2 class="sh">Setup guide</h2><p class="note">Areas, plants, cameras, photo times, Wi-Fi and Google Drive, one step at a time.</p><div class="row"><button id="b-guide">Open the setup guide</button></div></section>
   <section class="sec"><h2 class="sh">Hygrometers</h2><div id="sens"></div></section>
   <section class="sec"><h2 class="sh">Notifications</h2><div id="ntfy"></div></section>
@@ -147,7 +148,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.39</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.40</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -473,7 +474,16 @@ const keep=()=>document.querySelectorAll('[data-draft]').forEach(e=>{if(e.value!
 /* redraw the 3D plants only when something they show has changed */
 function paint(){const s=JSON.stringify([page.id,mode&&mode.k,mode&&mode.ids,mine().map(([id,p])=>[id,p.name,p.variety,p.look,p.res,p.site,p.stage,heightOf(p),p.flag,seen[id]&&seen[id].m?['bottom','middle','top'].map(z=>[Math.round(seen[id].m[z+'_yellow_pct']/4),Math.round(seen[id].m[z+'_brown_pct']/4)]):0])]);if(s!==sig&&G){sig=s;G.flora()}}
 const look=r=>{sel=UNITS.find(u=>u.id===r.unit);lvl=r.lvl||0;down(lvl)};
-const show=(p,t)=>{page=p;if(t)tab=t;drafts={};armed='';render(true);$('panel').scrollTop=0};
+/* every change of page or tab is a step in the browser's history, so the phone's Back button walks back through the menus
+   (in GrowDouble's app, in GD View, and in a browser). The full-screen chart and photo viewer add their own steps the same way. */
+const here_=()=>JSON.stringify({page,tab});
+const show=(p,t)=>{const was=here_();try{history.replaceState({...(history.state||{}),gd:JSON.parse(was),y:$('panel').scrollTop},'')}catch(e){}
+ page=p;if(t)tab=t;drafts={};armed='';render(true);$('panel').scrollTop=0;
+ if(here_()!==was)try{history.pushState({gd:JSON.parse(here_())},'')}catch(e){}};
+addEventListener('popstate',e=>{const st=e.state&&e.state.gd;if(!st)return;if(JSON.stringify(st)===here_())return;
+ let p=st.page||{k:'home'};if(p.k==='plant'&&!plants[p.id]||p.k==='area'&&!garden.areas.some(a=>a.id===p.id))p={k:'home'};
+ page=p;tab=st.tab||'plants';mode=null;drafts={};armed='';render(true);const y=e.state.y||0;requestAnimationFrame(()=>{$('panel').scrollTop=y})});
+
 /* ── the 3D view follows what you are looking at: tapping anything about a grow area, opening a page about it,
    or scrolling the list to its section turns the 3D view to that area at an angle. Back at the top of a list, it shows the whole garden again. ── */
 let follow=(()=>{try{return localStorage.getItem('gd-follow')!=='0'}catch(e){return true}})(),pageWas='';
@@ -550,7 +560,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML='GrowDouble <small>2.39</small><span class="by">by TwiceToasted</span>';lookTitle()};
+const title=()=>{$('title').innerHTML='GrowDouble <small>2.40</small><span class="by">by TwiceToasted</span>';lookTitle()};
 /* the title style: Outlined (heavy letters with a white outline), Lines (parallel neon-style strokes) or Simple, kept in settings/look so every phone shows the same */
 const LOOKS=[['outline','Outlined','Heavy letters, white outline'],['lines','Lines','Thin neon-style strokes'],['plain','Simple','Plain letters, no outline']];
 let LOOK=(()=>{try{return JSON.parse(localStorage.getItem('gd-look'))||{}}catch(e){return {}}})();
@@ -1552,7 +1562,9 @@ const z=d/2-3,g2=[];
 }
 try{if(!T||!T.OrbitControls)throw new Error('library');start()}
 catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view could not start. Check that graphics acceleration (WebGL) is on in this browser, then reload.'}
-const boot=d=>{const back=location.hash==='#setup';if(back)history.replaceState(null,'',location.pathname);if(fresh||back){tab='setup';page={k:'guide'}}panel();render(true);connect();if(page.k==='guide')loadSU()};
+const boot=d=>{const back=location.hash==='#setup';if(back)history.replaceState(null,'',location.pathname);if(fresh||back){tab='setup';page={k:'guide'}}try{history.replaceState({gd:{page,tab}},'')}catch(e){}gdView();panel();render(true);connect();if(page.k==='guide')loadSU()};
+/* inside GD View: its own Wi-Fi search lives here in Setup, not behind the Back button */
+const gdView=()=>{if(!/\bGDView\//.test(navigator.userAgent))return;$('gdvSec').hidden=false;$('gdvAt').textContent=location.host};
 boot();
 /* ───────── electricity, nutrient recipes and daily backups ───────── */
 let POWER={},NUTS={recipes:[]},BK=null;
