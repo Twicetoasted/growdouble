@@ -6,6 +6,7 @@ In the repo:
 |---|---|---|
 | three.js r128 and OrbitControls | MIT | `public/vendor/three-LICENSE.txt` |
 | Archivo typeface | SIL Open Font License 1.1 | `public/vendor/archivo-LICENSE.txt` |
+| Monoton typeface, by Vernon Adams (the Lines title style) | SIL Open Font License 1.1 | `public/vendor/monoton-LICENSE.txt` |
 
 Only in the Android app (downloaded by `android/fetch.sh`, not in the repo):
 

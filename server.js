@@ -304,7 +304,7 @@ function sendLapse(req, res, f, save) {
 
 /* ───────── web server ───────── */
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml'};
-const PAGES = {'/': 'index.html', '/cameras': 'cameras.html', '/shim.js': 'shim.js', '/cameras.js': 'cameras.js', '/charts.js': 'charts.js', '/photos.js': 'photos.js', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg', '/about.json': '../about.json', '/vendor/three.min.js': 'vendor/three.min.js', '/vendor/OrbitControls.js': 'vendor/OrbitControls.js', '/vendor/archivo.woff2': 'vendor/archivo.woff2'};
+const PAGES = {'/': 'index.html', '/cameras': 'cameras.html', '/shim.js': 'shim.js', '/cameras.js': 'cameras.js', '/charts.js': 'charts.js', '/photos.js': 'photos.js', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg', '/about.json': '../about.json', '/vendor/three.min.js': 'vendor/three.min.js', '/vendor/OrbitControls.js': 'vendor/OrbitControls.js', '/vendor/archivo.woff2': 'vendor/archivo.woff2', '/vendor/monoton.woff2': 'vendor/monoton.woff2'};
 const local = a => /^(::1|127\.|::ffff:127\.)/.test(a || '');
 const hash = (p, salt) => crypto.scryptSync(p, salt, 32).toString('hex');
 const good = new Set(); let misses = [];

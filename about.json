@@ -1,7 +1,14 @@
 {
  "name": "GrowDouble",
- "version": "2.34",
+ "version": "2.35",
  "history": [
+  {
+   "version": "2.35",
+   "date": "2026-12-24",
+   "changes": [
+    "Settings has a Title style choice for the name over the 3D garden: Outlined (heavy letters with a white outline), Lines (thin parallel neon-style strokes, in the Monoton typeface) or Simple. The choice is saved with your garden, so every phone and browser shows the same"
+   ]
+  },
   {
    "version": "2.34",
    "date": "2026-12-24",
