@@ -1,7 +1,14 @@
 {
  "name": "GrowDouble",
- "version": "2.33",
+ "version": "2.34",
  "history": [
+  {
+   "version": "2.34",
+   "date": "2026-12-24",
+   "changes": [
+    "The GrowDouble title, version and by TwiceToasted over the 3D view have heavy, wide letters with a white outline and a dark shadow, so they stay easy to read over the moving garden. by TwiceToasted stays purple"
+   ]
+  },
   {
    "version": "2.33",
    "date": "2026-12-24",
