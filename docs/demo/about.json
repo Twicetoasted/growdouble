@@ -1,7 +1,16 @@
 {
  "name": "GrowDouble",
- "version": "2.32",
+ "version": "2.33",
  "history": [
+  {
+   "version": "2.33",
+   "date": "2026-12-24",
+   "changes": [
+    "The 3D view tells a cabinet's chambers apart: anything about one chamber, such as the SuperLocker's cloning chamber or its main chamber, turns the 3D view to that chamber alone, at an angle",
+    "This works for taps, pages and scrolling: each chamber's part of the Climate tab, each system's section on the Plants and Care tabs, a plant's page and a camera that looks into one chamber",
+    "Look down after that goes into the same chamber"
+   ]
+  },
   {
    "version": "2.32",
    "date": "2026-12-24",

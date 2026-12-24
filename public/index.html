@@ -186,8 +186,9 @@ function panel(){
 }
 
 const solid=()=>UNITS.forEach(u=>{if(u.auto&&!(sel===u&&view==='down')){u.auto=u.xray=false;G&&G.sync(u)}});
-let autoSel=false;
-const go=u=>{autoSel=false;sel=u;if(!u&&near())view='angle';if(u&&near()){u.open=true;if(view==='down'&&u.kind==='tent'&&u.h<40&&!u.xray){u.xray=u.auto=true;G&&G.sync(u)}}solid();panel();G&&G.fly();if(u&&tab==='setup'&&$('p-'+u.id))$('p-'+u.id).scrollIntoView({block:'nearest'})};
+/* focusLvl: one chamber of a cabinet framed on its own in the angle view, set by the list following (wantLvl), cleared by any other move */
+let autoSel=false,focusLvl=null,wantLvl=null;
+const go=u=>{autoSel=false;focusLvl=u&&u.kind==='cabinet'?wantLvl:null;wantLvl=null;sel=u;if(!u&&near())view='angle';if(u&&near()){u.open=true;if(view==='down'&&u.kind==='tent'&&u.h<40&&!u.xray){u.xray=u.auto=true;G&&G.sync(u)}}solid();panel();G&&G.fly();if(u&&tab==='setup'&&$('p-'+u.id))$('p-'+u.id).scrollIntoView({block:'nearest'})};
 $('all').onclick=()=>go(null);
 $('setup').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -372,7 +373,7 @@ function home(){
  const all=mine(),q=find.trim().toLowerCase(),hits=q?all.filter(([,p])=>(p.name+' '+p.variety+' '+stg(p.stage)[0]+' '+where(p)).toLowerCase().includes(q)):all,jobs=todo();
  return `${jobs.length&&!mode?`<section class="jobs"><h2>Needs attention</h2>${jobs.slice(0,4).map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}${jobs.length>4?`<p class="note">And ${jobs.length-4} more in Care.</p>`:''}</section>`:''}
  ${!RES.length?`<p class="lead">Your garden is empty.</p><p>Add a grow area and a growing system, and the spots for your plants appear here.</p><div class="row"><button class="go" data-a="guide">Start setup</button></div>`:all.length||mode||!live?'':'<p class="lead">Tap an empty spot to add your first plant.</p>'}
- ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res" data-area="${esc(r.unit)}"><h2>${esc(r.place)}</h2>${airLine(r)}<div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
+ ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res" data-area="${esc(areaFrom(r.id)||r.unit)}"><h2>${esc(r.place)}</h2>${airLine(r)}<div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
  ${RES.length?`<ul class="key">${Object.values(STAGES).map(s=>`<li><i class="dot" style="background:${s[1]}"></i>${s[0]}</li>`).join('')}</ul><p class="note">Maps are seen from above, with the front at the bottom.</p>`:''}
  <section class="res"><h2>All plants</h2>${all.length?`<div class="row">${inp('find','search',find,'placeholder="Search name, variety, stage or place" aria-label="Search plants"')}</div><div id="rows">${rowsHtml(hits)}</div>`:'<p class="s">No plants yet.</p>'}</section>`}
 const rowsHtml=h=>h.length?h.map(([id,p])=>`<button class="line" data-a="plant" data-v="${id}"><b>${dot(p)}${esc(p.name)}</b><span>${esc([p.variety,stg(p.stage)[0],where(p),plural(age(p),'day')].filter(Boolean).join(', '))}</span></button>`).join(''):'<p class="s">Nothing matches that search.</p>';
@@ -414,7 +415,7 @@ function carePage(){
  const jobs=todo();
  return `<section class="jobs"><h2>${jobs.length?'Needs attention':'Nothing needs attention'}</h2>${jobs.map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}</section>${climCare()}
  ${RES.map(r=>{const c=care[r.id]||{log:[]},w=water(r),l=[...c.log].map((e,i)=>[e,i]).sort((a,b)=>a[0].d<b[0].d?1:a[0].d>b[0].d?-1:b[1]-a[1]).map(x=>x[0]),show=more===r.id?l:l.slice(0,4);
- return `<section class="res" id="care-${r.id}" data-area="${esc(r.unit)}"><h2>${esc(r.place)}</h2><p class="${w.due?'due':''}">${w.text}</p>
+ return `<section class="res" id="care-${r.id}" data-area="${esc(areaFrom(r.id)||r.unit)}"><h2>${esc(r.place)}</h2><p class="${w.due?'due':''}">${w.text}</p>
  <div class="row"><button data-a="water" data-v="${r.id}" ${off()}>${r.soil?'Watered today':'Changed water today'}</button></div>
  <form data-care="${r.id}"><div class="three">${fld('r-ph-'+r.id,'pH',inp('r-ph-'+r.id,'number','','data-draft min="0" max="14" step="0.01" inputmode="decimal"'))}${fld('r-ec-'+r.id,'EC, mS/cm',inp('r-ec-'+r.id,'number','','data-draft min="0" max="20" step="0.01" inputmode="decimal"'))}${fld('r-temp-'+r.id,'Water °F',inp('r-temp-'+r.id,'number','','data-draft min="30" max="120" step="0.1" inputmode="decimal"'))}</div>
  <div class="two">${fld('r-date-'+r.id,'Date',dateIn('r-date-'+r.id,today(),'data-draft required'))}${fld('r-text-'+r.id,'Note or nutrients',inp('r-text-'+r.id,'text','','data-draft maxlength="200" autocomplete="off"'))}</div><button ${off()}>Save reading</button></form>
@@ -455,13 +456,16 @@ const show=(p,t)=>{page=p;if(t)tab=t;drafts={};armed='';render(true);$('panel').
 /* ── the 3D view follows what you are looking at: tapping anything about a grow area, opening a page about it,
    or scrolling the list to its section turns the 3D view to that area at an angle. Back at the top of a list, it shows the whole garden again. ── */
 let follow=(()=>{try{return localStorage.getItem('gd-follow')!=='0'}catch(e){return true}})(),pageWas='';
-const areaFrom=k=>{if(!k)return null;const r=resOf(k);if(r)return r.unit;const id=String(k).split('/')[0];return garden.areas.some(a=>a.id===id)?id:null};
+/* an area as the 3D view knows it: the area's id, or id#n for chamber n of a cabinet with more than one */
+const areaFrom=k=>{if(!k)return null;const r=resOf(k),A=id=>garden.areas.find(a=>a.id===id);if(r){const a=A(r.unit);return a&&multi(a)&&r.lvl!=null?r.unit+'#'+r.lvl:r.unit}
+ const[id,ch]=String(k).split('/'),a=A(id);if(!a)return null;const i=ch&&multi(a)?a.chambers.findIndex(c=>c.id===ch):-1;return i>=0?id+'#'+i:id};
 /* only when the area changes, so a view you picked for this area yourself (Look down, Top) stays while you read about it */
 let followed='';
-function follow3d(id){if(!follow||!G||moving||!id)return;const u=UNITS.find(u=>u.id===id);if(!u)return;if(sel===u&&(id===followed||view==='angle')){followed=id;return}followed=id;view='angle';go(u);autoSel=true}
+function follow3d(id){if(!follow||!G||moving||!id)return;const[uid,l]=id.split('#'),u=UNITS.find(u=>u.id===uid),n=l==null?null:+l;if(!u)return;if(sel===u&&(id===followed||view==='angle'&&focusLvl===n)){followed=id;return}
+ followed=id;view='angle';wantLvl=n;if(n!=null)lvl=n;go(u);autoSel=true}
 const pageArea=()=>page.k==='climate'?areaFrom(page.id):page.k==='plant'?(plants[page.id]&&plants[page.id].status==='active'?areaFrom(plants[page.id].res):null):page.k==='area'?areaFrom(page.id):page.k==='add'?areaFrom(page.res):null;
 function followPage(){const k=page.k+':'+(page.id||page.res||'')+':'+tab;if(k===pageWas)return;pageWas=k;const a=pageArea();if(a)follow3d(a)}
-function followScroll(){if(!follow||!G||moving)return;const P=$('panel'),w=$('work');if(w.hidden||pageArea())return;const l=[...w.querySelectorAll('[data-area]:not(button)')].filter(s=>s.dataset.area);if(!l.length)return;
+function followScroll(){if(!follow||!G||moving)return;const P=$('panel'),w=$('work');if(w.hidden||pageArea())return;const l=[...w.querySelectorAll('[data-area]:not(button)')].filter(s=>s.dataset.area);/* a chamber's block sits inside its cabinet's section and comes later, so the last one under the line is the closest */if(!l.length)return;
  if(P.scrollTop<8){if(autoSel&&sel){view='angle';go(null);followed=''}return}
  const line=P.getBoundingClientRect().top+Math.min(170,P.clientHeight*.32);let hit=null;
  for(const s of l){const r=s.getBoundingClientRect();if(r.top<=line&&r.bottom>line)hit=s}
@@ -760,7 +764,7 @@ function climTab(){const ks=climKeys(),S=spaces();
  const none=w=>`<p class="s">No hygrometer ${w} yet. Add one in Setup, under Hygrometers.</p>`;
  return `<p class="s" style="margin-top:14px">Readings come from your hygrometers. Type in what each heater and humidifier is set to, and the advice takes it into account.</p>`+garden.areas.map(a=>{const whole=ks.includes(a.id)?block(S.find(s=>s.key===a.id)):'';
   if(!multi(a))return `<section class="res" data-area="${esc(a.id)}"><h2>${esc(a.name)}</h2>${whole||none('here')}<h3>Heaters and humidifiers</h3>${devGroup(a,null)}</section>`;
-  return `<section class="res" data-area="${esc(a.id)}"><h2>${esc(a.name)}</h2>${whole}${a.chambers.map((c,i)=>{const k=a.id+'/'+c.id;return `<h3>${esc(c.name)}</h3>${ks.includes(k)?block(S.find(s=>s.key===k)):whole?'':none('in this chamber')}<h4 class="sub">Heaters and humidifiers</h4>${devGroup(a,i)}`}).join('')}</section>`}).join('')}
+  return `<section class="res" data-area="${esc(a.id)}"><h2>${esc(a.name)}</h2>${whole}${a.chambers.map((c,i)=>{const k=a.id+'/'+c.id;return `<div data-area="${esc(a.id)}#${i}"><h3>${esc(c.name)}</h3>${ks.includes(k)?block(S.find(s=>s.key===k)):whole?'':none('in this chamber')}<h4 class="sub">Heaters and humidifiers</h4>${devGroup(a,i)}</div>`}).join('')}</section>`}).join('')}
 
 /* the key above the climate charts, and where the light times come from */
 function climKeyHtml(I,T){const hm=t=>{const[h,m]=t.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -1348,16 +1352,17 @@ const z=d/2-3,g2=[];
  /* camera */
  let fl=null,need=true;function dirty(){need=true}
  const still=matchMedia('(prefers-reduced-motion:reduce)');
- const bounds=()=>{const b=new T.Box3();if(!UNITS.length)b.set(new T.Vector3(-30,0,-30),new T.Vector3(30,40,30));for(const u of sel&&!moving?[sel]:UNITS){const a=footW(u),c=footD(u);b.expandByPoint(new T.Vector3(u.x-a/2,0,u.z-c/2));b.expandByPoint(new T.Vector3(u.x+a/2,u.h,u.z+c/2))}return b};
+ const chOf=u=>u===sel&&!moving&&focusLvl!=null&&u.lv&&u.lv[focusLvl]?u.lv[focusLvl]:null;
+ const bounds=()=>{const b=new T.Box3();if(!UNITS.length)b.set(new T.Vector3(-30,0,-30),new T.Vector3(30,40,30));for(const u of sel&&!moving?[sel]:UNITS){const a=footW(u),c=footD(u),ch=chOf(u);b.expandByPoint(new T.Vector3(u.x-a/2,ch?ch[0]:0,u.z-c/2));b.expandByPoint(new T.Vector3(u.x+a/2,ch?ch[1]:u.h,u.z+c/2))}return b};
  const flatNear=()=>near();
  function fly(now){
   if(C.fov!==32){C.fov=32;C.updateProjectionMatrix()}
-  const b=bounds(),c=b.getCenter(new T.Vector3()),rm=sel?sel.kind==='room':UNITS.some(u=>u.kind==='room'),flatView=near()&&!(sel&&sel.kind==='room'&&view==='down'),d=({angle:new T.Vector3(sel?.42:.3,rm?.72:sel?(sel.h<40?.42:.16):.24,1),front:new T.Vector3(0,.04,1),top:new T.Vector3(0,1,.004),up:new T.Vector3(0,0,1),down:new T.Vector3(.12,1.5,1)})[view].normalize();
+  const b=bounds(),c=b.getCenter(new T.Vector3()),rm=sel?sel.kind==='room':UNITS.some(u=>u.kind==='room'),flatView=near()&&!(sel&&sel.kind==='room'&&view==='down'),d=({angle:new T.Vector3(sel?.42:.3,rm?.72:sel?(chOf(sel)?.34:sel.h<40?.42:.16):.24,1),front:new T.Vector3(0,.04,1),top:new T.Vector3(0,1,.004),up:new T.Vector3(0,0,1),down:new T.Vector3(.12,1.5,1)})[view].normalize();
   if(sel&&view!=='top')d.applyAxisAngle(new T.Vector3(0,1,0),-sel.r*P/2);
   /* step back until every corner fits inside the frame, leaving room for the title and buttons */
   const cy=c.y,cam=C.clone(),v=new T.Vector3();let D=20;const H=stage.clientHeight||1,hd=stage.querySelector('header'),top=1-2*Math.min(.36,(hd.offsetTop+hd.offsetHeight+(sel&&!moving?12:52))/H),bot=1-2*Math.min(.36,(H-$('bar').offsetTop+18)/H);
   for(;D<far;D*=1.03){const up=view==='top'?0:(bot-top)/2*D*Math.tan(C.fov*P/360);c.y=cy+up;cam.position.copy(c).addScaledVector(d,D);cam.lookAt(c);cam.updateMatrixWorld();let ok=true;
-   for(let i=0;i<8&&ok;i++){v.set(i&1?b.max.x+5:b.min.x-5,i&2?b.max.y+(sel&&!moving?1:7):0,i&4?b.max.z+5:b.min.z-3).project(cam);ok=Math.abs(v.x)<.93&&v.y<top&&v.y>-bot}
+   for(let i=0;i<8&&ok;i++){v.set(i&1?b.max.x+5:b.min.x-5,i&2?b.max.y+(sel&&!moving?1:7):b.min.y,i&4?b.max.z+5:b.min.z-3).project(cam);ok=Math.abs(v.x)<.93&&v.y<top&&v.y>-bot}
    if(ok)break}
   const to={p:c.clone().addScaledVector(d,D),t:c};
   if(flatView&&sel){/* crouch at the open door and look at the underside of the lights */
