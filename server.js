@@ -7,6 +7,10 @@ const cam = require('./lib/camera'), {analyze, inches} = require('./lib/analyze'
 const PORT = +process.env.PORT || 8790, HERE = __dirname, DATA = process.env.GROWDOUBLE_DATA || path.join(os.homedir(), 'growdouble-data');
 const HOST = process.env.GROWDOUBLE_HOST || (process.env.TERMUX_VERSION || /com\.termux/.test(process.env.PREFIX || '') ? 'termux' : 'computer'); /* where it is running, so the screens can give the right advice */
 const DAY = 864e5, ABOUT = JSON.parse(fs.readFileSync(path.join(__dirname, 'about.json'), 'utf8')), VERSION = ABOUT.version; /* the one place the version number lives */
+const move = require('./lib/move');
+fs.mkdirSync(DATA, {recursive: true, mode: 0o700});
+/* a move from Termux that finished while this copy was stopped is swapped in before anything is read */
+const moved = move.applyIfReady(DATA); if (moved) console.log(`Moved in ${moved.files} files from GrowDouble in Termux. What was here before is in a before-move folder.`);
 fs.mkdirSync(path.join(DATA, 'photos'), {recursive: true, mode: 0o700});
 fs.mkdirSync(path.join(DATA, 'backups'), {recursive: true});
 
@@ -493,6 +497,40 @@ async function api(req, res, u, me) {
     }
     saveConf(); plan(); cams.forEach(publish); return send(res, {ok: 1});
   }
+  /* moving to the Android app: see lib/move.js. Only from this phone itself. */
+  if (p.startsWith('/api/move/')) {
+    if (!local(req.socket.remoteAddress)) throw new Bad('Moving only works on the phone itself.', 403);
+    const APPS = 'http://127.0.0.1:8791';
+    if (p === '/api/move/offer' && req.method === 'POST') {
+      if (HOST === 'apk') throw new Bad('This is already the Android app’s own copy.');
+      const code = move.newOffer(); let ok = false;
+      for (let i = 0; i < 40 && !ok; i++) { try { ok = (await fetchLocal(APPS + '/about.json')).status === 200; } catch { /* not up yet */ } if (!ok) await new Promise(r => setTimeout(r, 1500)); }
+      if (!ok) throw new Bad('The Android app’s own copy didn’t start. Close the app, open it again, and try once more.');
+      const r = await fetchLocal(APPS + '/api/move/pull', {from: `http://127.0.0.1:${PORT}`, code});
+      if (r.status !== 200) throw new Bad((r.json && r.json.error) || 'The Android app turned the move down. Update it to the same version as this one.');
+      return send(res, r.json);
+    }
+    if (p === '/api/move/status' && req.method === 'GET') {
+      if (HOST === 'apk') return send(res, move.job);
+      /* the app's copy stops by itself once everything is copied, so remember its last answer */
+      try { const r = await fetchLocal(APPS + '/api/move/status'); if (r.json) lastMove = r.json; return send(res, r.json || {state: 'idle'}); }
+      catch { return send(res, lastMove && lastMove.state === 'done' ? lastMove : {state: 'gone', note: 'The Android app’s own copy stopped answering before the copy finished. Try again.'}); }
+    }
+    if (p === '/api/move/list' && req.method === 'GET') { if (HOST === 'apk' || !move.allowed(u.searchParams.get('code'))) throw new Bad('Not allowed.', 403); return send(res, {files: move.list(DATA)}); }
+    if (p === '/api/move/file' && req.method === 'GET') {
+      if (HOST === 'apk' || !move.allowed(u.searchParams.get('code'))) throw new Bad('Not allowed.', 403);
+      const f = move.fileOf(DATA, u.searchParams.get('p')); if (!f) throw new Bad('Not found.', 404);
+      const size = fs.statSync(f).size; res.writeHead(200, {'content-type': 'application/octet-stream', 'content-length': size});
+      return fs.createReadStream(f, {start: 0, end: Math.max(0, size - 1)}).on('error', () => res.destroy()).pipe(res);
+    }
+    if (p === '/api/move/pull' && req.method === 'POST') {
+      if (HOST !== 'apk') throw new Bad('Only the Android app takes in a move.');
+      const b = await body(req); if (!/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(b.from || '') || typeof b.code !== 'string') throw new Bad('That move request isn’t right.');
+      /* once it's all copied, this copy stops, so it starts again with everything moved in once Termux is stopped */
+      return send(res, await move.pull(DATA, b.from, b.code, () => { log('Move from Termux copied; it takes effect when this copy starts again'); setTimeout(() => process.exit(0), 1500); }));
+    }
+    throw new Bad('Not found.', 404);
+  }
   if (p === '/api/drive/connect' && req.method === 'POST') { const b = await body(req); return send(res, await drive.connect(String(b.id || '').trim(), String(b.secret || '').trim()).then(drive.connecting)); }
   if (p === '/api/drive/connect' && req.method === 'GET') return send(res, drive.connecting());
   if (p === '/api/drive/look' && req.method === 'POST') return send(res, {...await drive.look(), on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER});
@@ -540,6 +578,17 @@ const handler = (req, res) => {
   if (f.endsWith('.html')) return fs.readFile(path.join(HERE, 'public', f), 'utf8', (e, s) => { if (e) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, {'content-type': TYPES['.html'], 'cache-control': 'no-cache'}); res.end(s.replaceAll('{{version}}', VERSION).replace('{{boot}}', boot)); });
   sendFile(res, path.join(HERE, 'public', f), f.startsWith('vendor/') ? 'max-age=86400' : 'no-cache');
 };
+let lastMove = null;
+/* a request to the other GrowDouble on this phone, always over plain http on 127.0.0.1 */
+function fetchLocal(u, json) {
+  return new Promise((ok, no) => {
+    const b = json === undefined ? null : Buffer.from(JSON.stringify(json));
+    const r = http.request(u, {method: b ? 'POST' : 'GET', agent: false, timeout: 20000, headers: b ? {'x-growdouble': '1', 'content-type': 'application/json', 'content-length': b.length} : {}}, res => {
+      const c = []; res.on('data', d => c.push(d)); res.on('end', () => { let j = null; try { j = JSON.parse(Buffer.concat(c)); } catch { /* not JSON */ } ok({status: res.statusCode, json: j}); });
+    });
+    r.on('error', no); r.on('timeout', () => r.destroy(new Error('timed out'))); r.end(b || undefined);
+  });
+}
 /* Only for rclone in the Android app (lib/drive.js): it can't look up names there, so it asks this server to reach Google.
    Only from this phone itself, and only to Google's own addresses on the HTTPS port. */
 function proxy(req, sock, head) {

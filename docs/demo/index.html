@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.24</title>
+<title>GrowDouble 2.25</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -48,7 +48,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title">GrowDouble 2.24</h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title">GrowDouble 2.25</h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -122,9 +122,10 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Setup guide</h2><p class="note">Areas, plants, cameras, photo times, Wi-Fi and Google Drive, one step at a time.</p><div class="row"><button id="b-guide">Open the setup guide</button></div></section>
   <section class="sec"><h2 class="sh">Hygrometers</h2><div id="sens"></div></section>
   <section class="sec"><h2 class="sh">Notifications</h2><div id="ntfy"></div></section>
+  <section class="sec" id="moveSec" hidden><h2 class="sh">Move to the Android app</h2><div id="moveBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.24</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.25</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -496,7 +497,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML=esc(garden.name)+' <small>2.24</small>'};
+const title=()=>{$('title').innerHTML=esc(garden.name)+' <small>2.25</small>'};
 async function commit(fn,msg,quiet){
  const was=copy(garden),raw=copy(garden);fn(raw);const g=GD.normalize(raw);adopt(g);title();panel();render(true);if(!quiet)G&&G.fly();posting++;say('saving');
  try{await api('/api/garden',g);fresh=false;say('saved');if(msg)toast(msg,()=>commit(q=>{for(const k in q)delete q[k];Object.assign(q,was)}))}
@@ -1404,6 +1405,21 @@ try{if(!T||!T.OrbitControls)throw new Error('library');start()}
 catch(e){console.error(e);const w=$('wait');if(w)w.textContent='The 3D view could not start. Check that graphics acceleration (WebGL) is on in this browser, then reload.'}
 const boot=d=>{const back=location.hash==='#setup';if(back)history.replaceState(null,'',location.pathname);if(fresh||back){tab='setup';page={k:'guide'}}panel();render(true);connect();if(page.k==='guide')loadSU()};
 boot();
+/* Moving from Termux to the Android app's own copy (lib/move.js). Shown only in Termux's copy, opened inside the app. */
+{const MV={t:0,s:null};
+ const gb=n=>(n/1e9).toFixed(n<1e10?2:1)+' GB',fmtN=n=>Number(n||0).toLocaleString();
+ const box=()=>$('moveBox'),can=()=>GH.host==='termux'&&window.GrowDoubleApp&&typeof window.GrowDoubleApp.startOwn==='function';
+ function paint(){const s=MV.s||{state:'idle'},b=box();if(!b)return;
+  if(s.state==='listing'||s.state==='copying'||s.state==='starting')b.innerHTML=`<p role="status"><b>Copying…</b> ${s.files?`${fmtN(s.done)} of ${fmtN(s.files)} files, ${gb(s.bytes)} of ${gb(s.all)}`:'Getting the list of files'}</p><p class="note">Keep this app open. This copy keeps running while it works.</p>`;
+  else if(s.state==='done')b.innerHTML=`<p><b>Everything is copied.</b> To switch over:</p><ol><li>Stop GrowDouble in Termux: in its window, press Ctrl+C.</li><li>Close this app completely, wait a minute, then open it again. It opens its own copy, with everything moved in.</li><li>If Termux:Boot starts GrowDouble when the phone restarts, delete that start script, or Termux’s copy comes back first.</li></ol><p class="note">Google Drive needs connecting again in the app: setup guide, step 8. From other devices, the address ends in :8791 instead of :8790. This Termux copy is left as it was, so you can go back to it.</p>`;
+  else b.innerHTML=`<p>Copy everything from this Termux copy into the Android app’s own copy on this phone: plants and care logs, cameras with their logins, every photo, leaf color history, hygrometer readings, timelapses and settings. Nothing leaves the phone.</p><p class="note">This copy stays as it is. The phone needs free space about the size of your photos.</p>${s.state==='failed'||s.state==='gone'?`<p class="note"><b>${esc(s.note||'The move stopped.')}</b></p>`:''}<div class="row"><button class="go" id="moveGo">Copy everything to the Android app</button></div>`;
+  const g=$('moveGo');if(g)g.onclick=start;
+ }
+ async function poll(){clearTimeout(MV.t);try{MV.s=await api('/api/move/status')}catch(e){}paint();if(MV.s&&['listing','copying','starting'].includes(MV.s.state))MV.t=setTimeout(poll,2000)}
+ async function start(){MV.s={state:'starting'};paint();try{window.GrowDoubleApp.startOwn();MV.s=await api('/api/move/offer',{});}catch(e){MV.s={state:'failed',note:e.message}}paint();poll()}
+ if(can()){$('moveSec').hidden=false;paint();api('/api/move/status').then(s=>{if(s&&s.state&&s.state!=='gone'){MV.s=s;paint();if(['listing','copying'].includes(s.state))poll()}},()=>{})}
+}
+
 }
 </script>
 <script src="tour.js"></script>

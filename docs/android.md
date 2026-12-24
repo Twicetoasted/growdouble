@@ -19,7 +19,7 @@ To build one yourself on GitHub instead:
 
 - Its data is separate from the Termux version, and it uses number 8791 instead of 8790, so both can run on one phone.
 - When GrowDouble is running in Termux, the app opens that copy instead, with your records, and passes it hygrometer readings. See [Hygrometers](hygrometers.md).
-- To move your records over, use Download a backup and Bring in a backup in the Setup tab. Photos and cameras don't move.
+- **Moving from Termux:** with GrowDouble running in Termux and the app on the same phone, open the app (it shows Termux's copy), go to Setup and press **Copy everything to the Android app**. Everything moves, photos and camera logins included. Then stop GrowDouble in Termux, close the app, and open it again. Google Drive needs connecting again in setup step 8. From another phone, Download a backup and Bring in a backup moves records but not photos.
 - Uninstalling the app deletes its records and photos. Download a backup first.
 - Google Drive copies work in the app: rclone is built in. See [Google Drive](google-drive.md).
 - If it doesn't start, it shows its own log with a button to copy it.

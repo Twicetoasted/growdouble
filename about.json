@@ -1,7 +1,15 @@
 {
  "name": "GrowDouble",
- "version": "2.24",
+ "version": "2.25",
  "history": [
+  {
+   "version": "2.25",
+   "date": "2026-12-23",
+   "changes": [
+    "Move from Termux to the Android app: in Termux’s copy, opened inside the app, Setup has Copy everything to the Android app. It copies plants, care logs, cameras with their logins, every photo, leaf color history, hygrometer readings, timelapses and settings, on the phone itself. Termux’s copy is left as it was",
+    "The app’s copy swaps the move in the next time it starts, so a half-finished copy never mixes with what’s there. What it had before is kept in a before-move folder"
+   ]
+  },
   {
    "version": "2.24",
    "date": "2026-12-23",

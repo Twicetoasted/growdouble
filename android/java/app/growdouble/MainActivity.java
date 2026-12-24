@@ -194,6 +194,8 @@ public class MainActivity extends Activity {
         ServerService.start(MainActivity.this, ServerService.BT);
       } });
     }
+    /** Starts the app's own copy next to Termux's, which hands everything over to it (Setup, Move to the Android app). */
+    @JavascriptInterface public void startOwn() { ServerService.start(MainActivity.this, ServerService.OWN); }
     @JavascriptInterface public String log() { return ServerService.read(ServerService.log(MainActivity.this)); }
     /** This phone's addresses on the local network, for the Other devices step. */
     @JavascriptInterface public String addresses() {

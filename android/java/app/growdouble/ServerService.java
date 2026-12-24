@@ -33,6 +33,8 @@ public class ServerService extends Service {
   static final int PORT = 8791; /* one above the Termux version, so both can run on one phone */
   private static final String STOP = "app.growdouble.STOP", CHANNEL = "running";
   static final String BT = "app.growdouble.BT";
+  /* starts this app's own copy even while Termux's runs, for moving from Termux */
+  static final String OWN = "app.growdouble.OWN";
   private boolean started;
   private PowerManager.WakeLock awake;
   private WifiManager.WifiLock wifi;
@@ -58,6 +60,7 @@ public class ServerService extends Service {
     }
     Hygro.kick(this); /* also when the screen asks again after Bluetooth was allowed */
     if (!started) { started = true; hold(); exits(); watch.run(); }
+    if (i != null && OWN.equals(i.getAction())) check.execute(new Runnable() { @Override public void run() { if (!answers(PORT)) startNode(); } });
     return START_STICKY;
   }
 
