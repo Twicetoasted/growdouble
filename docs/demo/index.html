@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.31</title>
+<title>GrowDouble 2.32</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -48,7 +48,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title">GrowDouble <small>2.31</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title">GrowDouble <small>2.32</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -57,6 +57,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
     <button id="b-dims" aria-pressed="false">Sizes</button>
     <button id="b-names" aria-pressed="false">Plant names</button>
     <button id="b-flow" aria-pressed="true">Airflow</button>
+    <button id="b-follow" aria-pressed="true">Follow the list</button>
     <button id="b-move" aria-pressed="false">Arrange</button>
   </div>
 </main>
@@ -127,7 +128,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.31</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.32</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -186,7 +187,8 @@ function panel(){
 }
 
 const solid=()=>UNITS.forEach(u=>{if(u.auto&&!(sel===u&&view==='down')){u.auto=u.xray=false;G&&G.sync(u)}});
-const go=u=>{sel=u;if(!u&&near())view='angle';if(u&&near()){u.open=true;if(view==='down'&&u.kind==='tent'&&u.h<40&&!u.xray){u.xray=u.auto=true;G&&G.sync(u)}}solid();panel();G&&G.fly();if(u&&tab==='setup'&&$('p-'+u.id))$('p-'+u.id).scrollIntoView({block:'nearest'})};
+let autoSel=false;
+const go=u=>{autoSel=false;sel=u;if(!u&&near())view='angle';if(u&&near()){u.open=true;if(view==='down'&&u.kind==='tent'&&u.h<40&&!u.xray){u.xray=u.auto=true;G&&G.sync(u)}}solid();panel();G&&G.fly();if(u&&tab==='setup'&&$('p-'+u.id))$('p-'+u.id).scrollIntoView({block:'nearest'})};
 $('all').onclick=()=>go(null);
 $('setup').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -335,7 +337,7 @@ function ask([id,s]){const p=plants[s.plant],c=cams[s.cam],v=s.kind!=='new'&&see
 function camsPage(){const l=Object.entries(cams),a=asks();
  return `${a.length?`<section class="jobs"><h2>The cameras noticed</h2>${a.map(ask).join('')}${a.filter(x=>x[1].kind==='height').length>1?'<div class="row"><button data-a="sugall">Save all heights</button></div>':''}</section>`:''}
  ${l.length?'':'<p class="lead">No cameras yet.</p>'}
- ${l.map(([id,c])=>{const o=c.ok,b=c.last;return `<section class="res"><h2>${esc(c.name)}</h2>${o?`<button class="shot" data-a="pview" data-v="${id}|${o.file}|" aria-label="Open the latest photo from ${esc(c.name)} full screen"><img src="photos/${id}/${o.file}" alt="">${(o.zones||[]).map(z=>{const q=c.zones.find(k=>k.id===z.id);if(!q)return'';const p=plants[z.plant];return `<i style="left:${q.x*100}%;top:${q.y*100}%;width:${q.w*100}%;height:${q.h*100}%"><span>${esc(p?short(p):q.n?q.n:'All')}</span></i>`}).join('')}</button><p class="s">Photo from ${when(o.ts)}. Tap it for full screen.</p>`:''}${c.next?`<p class="s">Next photo ${when(c.next)}</p>`:''}${c.drive?`<p class="${c.drive.state==='fail'?'due':'s'}">Google Drive: ${c.drive.state==='off'?'not uploading':c.drive.state==='ok'?`✓ ${plural(c.drive.done,'photo')} uploaded, last one ${when(c.drive.at)}`:c.drive.state==='busy'?'uploading now':c.drive.state==='none'?'on':`${plural(c.drive.n,'photo')} not uploaded yet`}</p>`:''}
+ ${l.map(([id,c])=>{const o=c.ok,b=c.last;return `<section class="res" data-area="${esc(areaFrom(c.place)||'')}"><h2>${esc(c.name)}</h2>${o?`<button class="shot" data-a="pview" data-v="${id}|${o.file}|" aria-label="Open the latest photo from ${esc(c.name)} full screen"><img src="photos/${id}/${o.file}" alt="">${(o.zones||[]).map(z=>{const q=c.zones.find(k=>k.id===z.id);if(!q)return'';const p=plants[z.plant];return `<i style="left:${q.x*100}%;top:${q.y*100}%;width:${q.w*100}%;height:${q.h*100}%"><span>${esc(p?short(p):q.n?q.n:'All')}</span></i>`}).join('')}</button><p class="s">Photo from ${when(o.ts)}. Tap it for full screen.</p>`:''}${c.next?`<p class="s">Next photo ${when(c.next)}</p>`:''}${c.drive?`<p class="${c.drive.state==='fail'?'due':'s'}">Google Drive: ${c.drive.state==='off'?'not uploading':c.drive.state==='ok'?`✓ ${plural(c.drive.done,'photo')} uploaded, last one ${when(c.drive.at)}`:c.drive.state==='busy'?'uploading now':c.drive.state==='none'?'on':`${plural(c.drive.n,'photo')} not uploaded yet`}</p>`:''}
  ${b&&b.status!=='ok'?`<p class="due">${when(b.ts)}: ${esc(b.note)}</p>`:''}${c.ready?'':'<p>Add this camera’s login to start taking photos.</p>'}${c.ready&&!c.boxes?'<p>Draw a box around each plant so its readings reach the 3D model.</p>':''}
  ${(o&&o.zones||[]).filter(z=>plants[z.plant]).map(z=>{const p=plants[z.plant],m=z.m;return `<button class="line" data-a="plant" data-v="${z.plant}"><b>${dot(p)}${esc(p.name)}</b><span>${m.no_plant?'No leaves found in this box':m.pink?'The light is too pink to read leaf color':`${z.ht!=null?z.ht+' in tall, ':z.cut?'height out of range, ':''}${pct(m.green_pct)} green, ${pct(m.yellow_pct)} yellow, ${pct(m.brown_pct)} brown`}</span></button>`}).join('')}
  <div class="row" style="margin-top:12px">${c.ready?`<button data-a="snap" data-v="${id}" ${snapping===id?'disabled':''}>${snapping===id?'Taking photo…':'Take a photo now'}</button>`:''}<button data-a="camset" data-v="${id}">${c.ready?'Boxes and settings':'Set up camera'}</button></div></section>`}).join('')}
@@ -371,7 +373,7 @@ function home(){
  const all=mine(),q=find.trim().toLowerCase(),hits=q?all.filter(([,p])=>(p.name+' '+p.variety+' '+stg(p.stage)[0]+' '+where(p)).toLowerCase().includes(q)):all,jobs=todo();
  return `${jobs.length&&!mode?`<section class="jobs"><h2>Needs attention</h2>${jobs.slice(0,4).map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}${jobs.length>4?`<p class="note">And ${jobs.length-4} more in Care.</p>`:''}</section>`:''}
  ${!RES.length?`<p class="lead">Your garden is empty.</p><p>Add a grow area and a growing system, and the spots for your plants appear here.</p><div class="row"><button class="go" data-a="guide">Start setup</button></div>`:all.length||mode||!live?'':'<p class="lead">Tap an empty spot to add your first plant.</p>'}
- ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res"><h2>${esc(r.place)}</h2>${airLine(r)}<div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
+ ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res" data-area="${esc(r.unit)}"><h2>${esc(r.place)}</h2>${airLine(r)}<div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
  ${RES.length?`<ul class="key">${Object.values(STAGES).map(s=>`<li><i class="dot" style="background:${s[1]}"></i>${s[0]}</li>`).join('')}</ul><p class="note">Maps are seen from above, with the front at the bottom.</p>`:''}
  <section class="res"><h2>All plants</h2>${all.length?`<div class="row">${inp('find','search',find,'placeholder="Search name, variety, stage or place" aria-label="Search plants"')}</div><div id="rows">${rowsHtml(hits)}</div>`:'<p class="s">No plants yet.</p>'}</section>`}
 const rowsHtml=h=>h.length?h.map(([id,p])=>`<button class="line" data-a="plant" data-v="${id}"><b>${dot(p)}${esc(p.name)}</b><span>${esc([p.variety,stg(p.stage)[0],where(p),plural(age(p),'day')].filter(Boolean).join(', '))}</span></button>`).join(''):'<p class="s">Nothing matches that search.</p>';
@@ -413,7 +415,7 @@ function carePage(){
  const jobs=todo();
  return `<section class="jobs"><h2>${jobs.length?'Needs attention':'Nothing needs attention'}</h2>${jobs.map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}</section>${climCare()}
  ${RES.map(r=>{const c=care[r.id]||{log:[]},w=water(r),l=[...c.log].map((e,i)=>[e,i]).sort((a,b)=>a[0].d<b[0].d?1:a[0].d>b[0].d?-1:b[1]-a[1]).map(x=>x[0]),show=more===r.id?l:l.slice(0,4);
- return `<section class="res" id="care-${r.id}"><h2>${esc(r.place)}</h2><p class="${w.due?'due':''}">${w.text}</p>
+ return `<section class="res" id="care-${r.id}" data-area="${esc(r.unit)}"><h2>${esc(r.place)}</h2><p class="${w.due?'due':''}">${w.text}</p>
  <div class="row"><button data-a="water" data-v="${r.id}" ${off()}>${r.soil?'Watered today':'Changed water today'}</button></div>
  <form data-care="${r.id}"><div class="three">${fld('r-ph-'+r.id,'pH',inp('r-ph-'+r.id,'number','','data-draft min="0" max="14" step="0.01" inputmode="decimal"'))}${fld('r-ec-'+r.id,'EC, mS/cm',inp('r-ec-'+r.id,'number','','data-draft min="0" max="20" step="0.01" inputmode="decimal"'))}${fld('r-temp-'+r.id,'Water °F',inp('r-temp-'+r.id,'number','','data-draft min="30" max="120" step="0.1" inputmode="decimal"'))}</div>
  <div class="two">${fld('r-date-'+r.id,'Date',dateIn('r-date-'+r.id,today(),'data-draft required'))}${fld('r-text-'+r.id,'Note or nutrients',inp('r-text-'+r.id,'text','','data-draft maxlength="200" autocomplete="off"'))}</div><button ${off()}>Save reading</button></form>
@@ -445,12 +447,30 @@ function render(force){
  const bb=banner();$('banner').innerHTML=bb;$('banner').hidden=!bb;$('b-several').hidden=!(tab==='plants'&&page.k==='home'&&!mode&&mine().length>1);
  w.innerHTML=page.k==='guide'?guidePage():page.k==='area'?areaPage():page.k==='climate'?climPage():tab==='setup'?'':page.k==='plant'?plantPage():tab==='cams'?camsPage():tab==='care'?carePage():tab==='history'?historyPage():tab==='clim'?climTab():page.k==='add'?addPage():home();
  for(const[k,v]of Object.entries(drafts)){const e=$(k);if(e&&e.hasAttribute('data-draft'))e.value=v}
- $('panel').scrollTop=y;if(id&&$(id)&&document.activeElement!==$(id))$(id).focus({preventScroll:true});paint()}
+ $('panel').scrollTop=y;if(id&&$(id)&&document.activeElement!==$(id))$(id).focus({preventScroll:true});paint();followPage()}
 const keep=()=>document.querySelectorAll('[data-draft]').forEach(e=>{if(e.value!==e.defaultValue&&e.tagName!=='SELECT'||e.dataset.touched)drafts[e.id]=e.value});
 /* redraw the 3D plants only when something they show has changed */
 function paint(){const s=JSON.stringify([page.id,mode&&mode.k,mode&&mode.ids,mine().map(([id,p])=>[id,p.name,p.variety,p.look,p.res,p.site,p.stage,heightOf(p),p.flag,seen[id]&&seen[id].m?['bottom','middle','top'].map(z=>[Math.round(seen[id].m[z+'_yellow_pct']/4),Math.round(seen[id].m[z+'_brown_pct']/4)]):0])]);if(s!==sig&&G){sig=s;G.flora()}}
 const look=r=>{sel=UNITS.find(u=>u.id===r.unit);lvl=r.lvl||0;down(lvl)};
 const show=(p,t)=>{page=p;if(t)tab=t;drafts={};armed='';render(true);$('panel').scrollTop=0};
+/* ── the 3D view follows what you are looking at: tapping anything about a grow area, opening a page about it,
+   or scrolling the list to its section turns the 3D view to that area at an angle. Back at the top of a list, it shows the whole garden again. ── */
+let follow=(()=>{try{return localStorage.getItem('gd-follow')!=='0'}catch(e){return true}})(),pageWas='';
+const areaFrom=k=>{if(!k)return null;const r=resOf(k);if(r)return r.unit;const id=String(k).split('/')[0];return garden.areas.some(a=>a.id===id)?id:null};
+/* only when the area changes, so a view you picked for this area yourself (Look down, Top) stays while you read about it */
+let followed='';
+function follow3d(id){if(!follow||!G||moving||!id)return;const u=UNITS.find(u=>u.id===id);if(!u)return;if(sel===u&&(id===followed||view==='angle')){followed=id;return}followed=id;view='angle';go(u);autoSel=true}
+const pageArea=()=>page.k==='climate'?areaFrom(page.id):page.k==='plant'?(plants[page.id]&&plants[page.id].status==='active'?areaFrom(plants[page.id].res):null):page.k==='area'?areaFrom(page.id):page.k==='add'?areaFrom(page.res):null;
+function followPage(){const k=page.k+':'+(page.id||page.res||'')+':'+tab;if(k===pageWas)return;pageWas=k;const a=pageArea();if(a)follow3d(a)}
+function followScroll(){if(!follow||!G||moving)return;const P=$('panel'),w=$('work');if(w.hidden||pageArea())return;const l=[...w.querySelectorAll('[data-area]:not(button)')].filter(s=>s.dataset.area);if(!l.length)return;
+ if(P.scrollTop<8){if(autoSel&&sel){view='angle';go(null);followed=''}return}
+ const line=P.getBoundingClientRect().top+Math.min(170,P.clientHeight*.32);let hit=null;
+ for(const s of l){const r=s.getBoundingClientRect();if(r.top<=line&&r.bottom>line)hit=s}
+ if(!hit)for(const s of l)if(s.getBoundingClientRect().top<=line)hit=s;
+ if(hit)follow3d(hit.dataset.area)}
+let followT=0;$('panel').addEventListener('scroll',()=>{clearTimeout(followT);followT=setTimeout(followScroll,140)},{passive:true});
+const followBtn=()=>{const b=$('b-follow');if(b)b.setAttribute('aria-pressed',follow)};followBtn();
+$('b-follow').onclick=()=>{follow=!follow;try{localStorage.setItem('gd-follow',follow?'1':'0')}catch(e){}followBtn();toast(follow?'The 3D view follows what you look at in the list':'The 3D view stays where you leave it');if(follow){pageWas='';followPage();followScroll()}};
 function openCup(res,n){
  if(!live)return;const id=inCup(res,n);
  if(mode&&mode.k==='move'){const d=$('m-date').value;return place(mode.ids,res,n,isDay(d)?d:today())}
@@ -458,7 +478,7 @@ function openCup(res,n){
  look(resOf(res));id?show({k:'plant',id},'plants'):show({k:'add',res,site:n},'plants')}
 
 const DO={
- cup:b=>openCup(b.dataset.v,+b.dataset.n),look:b=>look(resOf(b.dataset.v)),plant:b=>{const p=plants[b.dataset.v];if(p&&p.status==='active'&&resOf(p.res))look(resOf(p.res));show({k:'plant',id:b.dataset.v})},
+ cup:b=>openCup(b.dataset.v,+b.dataset.n),look:b=>look(resOf(b.dataset.v)),plant:b=>{const p=plants[b.dataset.v];if(p&&p.status==='active'&&resOf(p.res)){if(follow)follow3d(resOf(p.res).unit);else look(resOf(p.res))}show({k:'plant',id:b.dataset.v})},
  add:b=>{look(resOf(b.dataset.v));show({k:'add',res:b.dataset.v,site:free(b.dataset.v)[0]})},home:()=>show({k:'home'},'plants'),history:()=>show({k:'home'},'history'),
  care:b=>{show({k:'home'},'care');const e=$('care-'+b.dataset.v);e&&e.scrollIntoView()},more:b=>{more=b.dataset.v;render(true)},
  move:b=>{mode={k:'move',ids:[b.dataset.v]};show({k:'home'},'plants')},cancel:endMode,ready:b=>{const ids=b.dataset.v.split(' ').filter(i=>plants[i]);mode={k:'select',ids};look(resOf(plants[ids[0]].res));show({k:'home'},'plants')},movesel:()=>{mode={k:'move',ids:mode.ids};render(true)},
@@ -479,6 +499,7 @@ const DO={
  csvcopy:()=>navigator.clipboard.writeText(csv()).then(()=>toast('Copied. Paste it into a spreadsheet.'),()=>toast('Copying was blocked in this view.'))
 };
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ {const sa=b.closest('#work [data-area]');if(sa&&sa.dataset.area&&b.dataset.a!=='look')follow3d(sa.dataset.area)}
  if(b.id==='undo'){const f=undo;$('toast').hidden=true;undo=null;f&&f();return render(true)}
  if(b.id.startsWith('t-')&&b.closest('#tabs')){mode=null;return show({k:'home'},b.id.slice(2))}
  if(b.id==='b-several'){mode={k:'select',ids:[]};return render(true)}
@@ -505,7 +526,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML='GrowDouble <small>2.31</small><span class="by">by TwiceToasted</span>'};
+const title=()=>{$('title').innerHTML='GrowDouble <small>2.32</small><span class="by">by TwiceToasted</span>'};
 async function commit(fn,msg,quiet){
  const was=copy(garden),raw=copy(garden);fn(raw);const g=GD.normalize(raw);adopt(g);title();panel();render(true);if(!quiet)G&&G.fly();posting++;say('saving');
  try{await api('/api/garden',g);fresh=false;say('saved');if(msg)toast(msg,()=>commit(q=>{for(const k in q)delete q[k];Object.assign(q,was)}))}
@@ -739,8 +760,8 @@ function climTab(){const ks=climKeys(),S=spaces();
   return `<button class="line" data-a="climate" data-v="${esc(sp.key)}"><b>${deg(q.t)}, ${Math.round(q.h)}%, VPD ${q.v.toFixed(2)} kPa${st?' ('+st+')':''}</b><span>${R.n>=6?`In range ${R.inRange}% of the last day. `:''}Aiming for ${I.T.vpd[0]}–${I.T.vpd[1]} kPa, ${I.st.key?I.T.name:'vegetative growth'}. Tap for charts.</span></button>${n.map(x=>`<p class="${x.level==='info'?'s':''}"><b class="${x.level==='bad'?'due':''}">${esc(x.t)}.</b> ${esc(x.d)}</p>`).join('')}`};
  const none=w=>`<p class="s">No hygrometer ${w} yet. Add one in Setup, under Hygrometers.</p>`;
  return `<p class="s" style="margin-top:14px">Readings come from your hygrometers. Type in what each heater and humidifier is set to, and the advice takes it into account.</p>`+garden.areas.map(a=>{const whole=ks.includes(a.id)?block(S.find(s=>s.key===a.id)):'';
-  if(!multi(a))return `<section class="res"><h2>${esc(a.name)}</h2>${whole||none('here')}<h3>Heaters and humidifiers</h3>${devGroup(a,null)}</section>`;
-  return `<section class="res"><h2>${esc(a.name)}</h2>${whole}${a.chambers.map((c,i)=>{const k=a.id+'/'+c.id;return `<h3>${esc(c.name)}</h3>${ks.includes(k)?block(S.find(s=>s.key===k)):whole?'':none('in this chamber')}<h4 class="sub">Heaters and humidifiers</h4>${devGroup(a,i)}`}).join('')}</section>`}).join('')}
+  if(!multi(a))return `<section class="res" data-area="${esc(a.id)}"><h2>${esc(a.name)}</h2>${whole||none('here')}<h3>Heaters and humidifiers</h3>${devGroup(a,null)}</section>`;
+  return `<section class="res" data-area="${esc(a.id)}"><h2>${esc(a.name)}</h2>${whole}${a.chambers.map((c,i)=>{const k=a.id+'/'+c.id;return `<h3>${esc(c.name)}</h3>${ks.includes(k)?block(S.find(s=>s.key===k)):whole?'':none('in this chamber')}<h4 class="sub">Heaters and humidifiers</h4>${devGroup(a,i)}`}).join('')}</section>`}).join('')}
 
 /* the key above the climate charts, and where the light times come from */
 function climKeyHtml(I,T){const hm=t=>{const[h,m]=t.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -749,7 +770,7 @@ function climKeyHtml(I,T){const hm=t=>{const[h,m]=t.split(':').map(Number),d=new
  <p class="s" style="margin:2px 0 6px">${L?(always?`Lights on all day`:`Lights on ${hm(L.on)}, off ${hm(L.off)}`)+`, from the light times of the ${esc(I.lightsFrom||'')} camera. The range to aim for is warmer with the lights on (${deg(T.day[0])}–${deg(T.day[1])}) than off (${deg(T.night[0])}–${deg(T.night[1])}). <button class="link" data-a="camlights" data-v="${esc(I.lightsCam)}">Change the light times</button>`:'No light times yet, so day and night aren’t shown. Set them on a camera that sees this space.'}</p>`}
 /* the climate part of the Care tab: one line per place with a hygrometer */
 function climCare(){const ks=climKeys();if(!ks.length)return'';return `<section class="res"><h2>Climate</h2>${ks.map(k=>{const R=judge(k),I=R&&R.I;if(!R)return'';const q=R.q,s=stateOf(q.v,I.T),hm=I.hum;
- return `<button class="line" data-a="climate" data-v="${esc(k)}"><b>${esc(I.sp.name)}: ${deg(q.t)}, ${Math.round(q.h)}%, VPD ${q.v.toFixed(2)} kPa${s?' ('+s+')':''}</b><span>${R.n>=6?`In range ${R.inRange}% of the last day, aiming for ${I.T.vpd[0]}–${I.T.vpd[1]} kPa (${I.st.key?I.T.name:'vegetative growth'}).`:'Advice comes after a day of readings.'}${hm&&R.set?` ${esc(hm.name)}: ${R.set.rh}%${hm.vpd?` or ${R.set.vpd} kPa`:''}.`:''}${R.notes.length?` ${R.notes.length===1?'One thing':R.notes.length+' things'} to look at.`:''}</span></button>`}).join('')}</section>`}
+ return `<button class="line" data-a="climate" data-v="${esc(k)}" data-area="${esc(areaFrom(k)||'')}"><b>${esc(I.sp.name)}: ${deg(q.t)}, ${Math.round(q.h)}%, VPD ${q.v.toFixed(2)} kPa${s?' ('+s+')':''}</b><span>${R.n>=6?`In range ${R.inRange}% of the last day, aiming for ${I.T.vpd[0]}–${I.T.vpd[1]} kPa (${I.st.key?I.T.name:'vegetative growth'}).`:'Advice comes after a day of readings.'}${hm&&R.set?` ${esc(hm.name)}: ${R.set.rh}%${hm.vpd?` or ${R.set.vpd} kPa`:''}.`:''}${R.notes.length?` ${R.notes.length===1?'One thing':R.notes.length+' things'} to look at.`:''}</span></button>`}).join('')}</section>`}
 /* a colour warning, with what the air was doing */
 const warnWith=(p,w)=>{const r=resOf(p.res),R=r&&judge((airFor(r)||{}).key||'');return w.d+(R?GC.withColor(w.t,R,deg):'')};
 

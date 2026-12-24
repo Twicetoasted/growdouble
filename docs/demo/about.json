@@ -1,7 +1,17 @@
 {
  "name": "GrowDouble",
- "version": "2.31",
+ "version": "2.32",
  "history": [
+  {
+   "version": "2.32",
+   "date": "2026-12-24",
+   "changes": [
+    "The 3D view follows what you look at: tapping anything about a grow area, or opening its climate, plant or setup page, turns the 3D view to that area at an angle",
+    "Scrolling the Plants, Care, Climate and Cameras tabs does the same: the area whose section you are reading shows in 3D, and back at the top of the list the whole garden shows again",
+    "A view you pick yourself, such as Look down, stays while you read about the same area. Follow the list, under the 3D view, turns this off or on",
+    "In the photo viewer, Compare no longer offers the same photo twice: A week earlier or 3 days earlier shows only when there is a photo from about then"
+   ]
+  },
   {
    "version": "2.31",
    "date": "2026-12-24",
