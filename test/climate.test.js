@@ -88,15 +88,29 @@ test('clones: targets by age, a plan, swings, a drying trend and leaves', () => 
   for (const want of ['Humidity swings', 'Getting drier each day', 'Clone plan', 'Leaves and dry air']) assert.ok(t.includes(want), want + ' missing: ' + t);
   assert.match(r.notes.find(x => x.t === 'Leaves and dry air').d, /2 of 6 clones: drooping/);
 });
-test('exhaust fan on a VPD target: humid flower room gets fan advice, not generic advice', () => {
-  const r = C.review(day(on => on ? [25, 72] : [20, 70]), {stage: 'flower', lights: {on: '06:00', off: '18:00'}, fan: 'the T4', fanSet: {mode: 'vpd', v: 0.7, lo: 1, hi: 10}, now});
+const F = c => Math.round(c * 9 / 5 + 32) + '°F';
+test('exhaust fan in Auto: a humid flower room gets a lower humidity range, in the fan advice', () => {
+  const r = C.review(day(on => on ? [25, 78] : [20, 70]), {stage: 'flower', lights: {on: '06:00', off: '18:00'}, fan: 'the T4', fanSet: {mode: 'auto', t: [21, 26], rh: [70, 85], lo: 2, hi: 10}, now, deg: F});
   const t = r.notes.map(n => n.t + ': ' + n.d).join('\n');
   assert.ok(!/A humidifier can't remove/.test(t), t);
-  assert.match(t, /the T4/); assert.ok(r.rec && r.rec.fan.mode === "vpd" && r.rec.fan.v > 0.7, JSON.stringify(r.rec));
-  assert.ok(r.rec.fanSpeeds && r.rec.fanSpeeds.hi === 10);
+  const n = r.notes.find(x => x.t === 'Lower the top of the T4’s humidity range'); assert.ok(n, t);
+  const [h0, h1] = r.rec.fan.rh; assert.ok(h1 < 85 && h0 < h1, JSON.stringify(r.rec));
+  assert.ok(Math.abs(C.vpd(25, h1) - 1.0) < 0.1, 'the top of the range sits at the bottom of the VPD range');
+  assert.match(n.d, new RegExp(`from 70–85% to ${h0}–${h1}%`));
+  assert.strictEqual(r.rec.fanSpeeds.hi, 10);
 });
-test('exhaust fan in temperature mode is not told to run faster for heat', () => {
-  const r = C.review(day(on => on ? [31, 50] : [22, 55]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, fan: 'the T4', fanSet: {mode: 'temp', v: 33, lo: 2, hi: 10}, now, deg: c => Math.round(c) + '°C', diff: c => c.toFixed(1) + ' °C'});
-  const t = r.notes.map(n => n.t); assert.ok(!t.includes('Too hot with the lights on'), t);
-  assert.ok(r.notes.some(n => /the T4/.test(n.t) && /set it to 27/.test(n.d)), JSON.stringify(r.notes));
+test('exhaust fan in Auto: hot veg tent gets a lower temperature range, not the generic heat note', () => {
+  const r = C.review(day(on => on ? [31, 50] : [22, 55]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, fan: 'the T4', fanSet: {mode: 'auto', t: [27, 33], rh: [60, 75], lo: 2, hi: 10}, now, deg: F, diff: c => (c * 1.8).toFixed(1) + ' °F'});
+  const ts = r.notes.map(n => n.t); assert.ok(!ts.includes('Too hot with the lights on'), ts);
+  const n = r.notes.find(x => x.t === 'Lower the top of the T4’s temperature range'); assert.ok(n, JSON.stringify(r.notes));
+  assert.match(n.d, /from 81–91°F to 72–81°F/);
+});
+test('exhaust fan in Auto: a humidity range below the humidifier target is a conflict', () => {
+  const r = C.review(day(on => on ? [26, 66] : [22, 66]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, humidifier: 'the T3', humSet: {mode: 'rh', v: 70}, fan: 'the T4', fanSet: {mode: 'auto', rh: [55, 65], lo: 2, hi: 10}, now});
+  const n = r.notes.find(x => /work against each other/.test(x.t)); assert.ok(n, JSON.stringify(r.notes));
+  assert.ok(r.rec.fan.rh[1] >= 75, JSON.stringify(r.rec.fan));
+});
+test('exhaust fan in Auto with no ranges entered asks for them', () => {
+  const r = C.review(day(on => on ? [25, 65] : [21, 62]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, fan: 'the T4', fanSet: {mode: 'auto', t: null, rh: null, lo: 2, hi: 10}, now});
+  assert.ok(r.notes.some(n => n.t === 'the T4’s ranges'), JSON.stringify(r.notes));
 });

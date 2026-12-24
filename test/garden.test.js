@@ -52,3 +52,9 @@ test('a cabinet chamber can have its own humidifier, with its port kept in that 
   assert.deepStrictEqual(m.map(h => [h.chamber, h.y]), [[top, 58], [top, 58], ['', 20], ['', 20]]);
   assert.deepStrictEqual(m.map(h => A.roomOf(g2.areas[0], h)), [0, 0, 1, 1]);
 });
+test('exhaust fans: Auto keeps a temperature range and a humidity range, and older single targets become the high end', () => {
+  const f = G.normalize({areas: [{id: 't', kind: 'tent', w: 48, d: 24, h: 72, fans: [{set: {mode: 'auto', t: [29, 22], rh: ['', 70], lo: 2, hi: 8}}, {set: {mode: 'temp', v: 27}}, {set: {mode: 'rh', v: 65}}, {set: {mode: 'vpd', v: 1.1}}]}]}).areas[0].fans.map(x => x.set);
+  assert.deepStrictEqual(f[0], {mode: 'auto', t: [22, 29], rh: [null, 70], lo: 2, hi: 8});
+  assert.deepStrictEqual(f[1].t, [24, 27]); assert.deepStrictEqual(f[2].rh, [55, 65]);
+  assert.strictEqual(f[3].mode, 'auto'); assert.strictEqual(f[3].t, null); assert.strictEqual(f[3].rh, null);
+});

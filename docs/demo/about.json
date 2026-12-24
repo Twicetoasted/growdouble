@@ -1,7 +1,17 @@
 {
  "name": "GrowDouble",
- "version": "2.38",
+ "version": "2.39",
  "history": [
+  {
+   "version": "2.39",
+   "date": "2026-12-24",
+   "changes": [
+    "Exhaust fans in Auto now use a temperature range and a humidity range, the way the VIVOSUN GrowHub does: above the high end of either the fan speeds up, below the low ends it drops to its slowest speed. The VPD target is gone",
+    "Suggestions give both ranges and both speeds, worked out from the stage and your usual lights-on temperature, and kept clear of the humidifier's and heater's settings",
+    "The advice says which range and which end to change: the top of the humidity range when the air is too humid, its bottom or the slowest speed when it is too dry, the top of the temperature range when it is too hot, and the bottom when nights get cold",
+    "A fan set to a single target in 2.38 keeps that target as the high end of its range"
+   ]
+  },
   {
    "version": "2.38",
    "date": "2026-12-24",

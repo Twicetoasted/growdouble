@@ -57,7 +57,7 @@ const FANS = {
   t6: {name: 'VIVOSUN AeroZesh T6 (6", about 400 CFM)', cfm: 400, watts: 40, duct: 6, len: 13, dia: 8.6, filter: {dia: 8.7, len: 16}},
   other: {name: 'Another inline fan', cfm: 200, watts: 30, duct: 4, len: 11, dia: 6.5, filter: {dia: 6.9, len: 12}}
 };
-const FAN_MODES = ['off', 'speed', 'temp', 'rh', 'vpd'];
+const FAN_MODES = ['off', 'speed', 'auto'];
 
 /* the missing corner, as a block on the floor */
 const gone = a => { const c = a.notch; if (!c) return null; return {id: '', x: (c.corner[1] === 'l' ? -1 : 1) * (a.w - c.w) / 2, z: (c.corner[0] === 'b' ? -1 : 1) * (a.d - c.d) / 2, w: c.w, d: c.d}; };
@@ -138,12 +138,19 @@ function normalize(g) {
       if (kind === 'cabinet' && o.chambers.length > 1) { const i = o.chambers.findIndex(c => c.id === q.chamber), k = i >= 0 ? i : o.chambers.length - 1; h.chamber = o.chambers[k].id; [lo, hi] = spanOf(o, k); }
       /* how high its middle hangs, from the floor: by default just under the top of its space, above the light */
       h.y = num(q.y, lo + 3, Math.max(lo + 3, hi - 2), Math.max(lo + 3, hi - M.dia / 2 - 1.5));
-      /* what it is set to: off, a fixed speed (1 to 10), or automatic to a temperature (°C), humidity (%) or VPD (kPa),
-         with the slowest and fastest speeds it may use while automatic */
-      const st = q.set || {}, mode = FAN_MODES.includes(st.mode) ? st.mode : '', lim = {rh: [30, 95, 60], vpd: [0.2, 3, 1.1], temp: [10, 40, 27]}[mode];
-      h.set = {mode, v: lim ? num(st.v, lim[0], lim[1], lim[2]) : null};
+      /* what it is set to: off, a fixed speed (1 to 10), or automatic between a temperature range (°C) and a humidity range (%),
+         as on the VIVOSUN GrowHub: above the high end of a range it speeds up, below the low ends it drops to its slowest speed.
+         Either range may be left out, and either end of one. Settings saved in 2.38 had one target; it becomes the high end. */
+      const st = q.set || {}, old = st.mode === 'temp' || st.mode === 'rh' || st.mode === 'vpd', mode = old ? 'auto' : FAN_MODES.includes(st.mode) ? st.mode : '';
+      h.set = {mode};
       if (mode === 'speed') h.set.level = Math.round(num(st.level, 1, 10, 5));
-      if (lim) { h.set.lo = st.lo === '' || st.lo == null ? null : Math.round(num(st.lo, 0, 10, 2)); h.set.hi = st.hi === '' || st.hi == null ? null : Math.round(num(st.hi, 1, 10, 10)); }
+      if (mode === 'auto') {
+        const end = (v, a, b) => v === '' || v == null || !Number.isFinite(+v) ? null : Math.round(Math.min(b, Math.max(a, +v)) * 10) / 10;
+        const pair = (r, a, b) => { if (!Array.isArray(r)) return null; let x = end(r[0], a, b), y = end(r[1], a, b); if (x != null && y != null && x > y) [x, y] = [y, x]; return x == null && y == null ? null : [x, y]; };
+        h.set.t = pair(Array.isArray(st.t) ? st.t : st.mode === 'temp' && st.v != null ? [+st.v - 3, +st.v] : null, 0, 45);
+        h.set.rh = pair(Array.isArray(st.rh) ? st.rh : st.mode === 'rh' && st.v != null ? [+st.v - 10, +st.v] : null, 5, 99);
+        h.set.lo = st.lo === '' || st.lo == null ? null : Math.round(num(st.lo, 0, 10, 2)); h.set.hi = st.hi === '' || st.hi == null ? null : Math.round(num(st.hi, 1, 10, 10));
+      }
       return h;
     });
     return o;

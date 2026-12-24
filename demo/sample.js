@@ -32,9 +32,9 @@
     tent.heaters = [{id: 'tent-heat1', name: 'Heater', inside: false, wall: 'right', w: 9.45, d: 4.72, h: 9.45, at: 60, y: 10, gap: 8, vpd: true, set: {mode: 'vpd', v: 0.9}}];
     tent.humidifiers = [{id: 'tent-mist1', name: 'CloudForge T3', inside: false, wall: 'left', w: 8.22, d: 6.65, h: 15.15, model: 'cloudforge', at: 50, y: 20, gap: 6, vpd: true, set: {mode: 'vpd', v: 1, level: 5}}];
     cab.humidifiers = [{id: 'cabinet-mist1', name: 'AeroStream H05', inside: false, wall: 'left', w: 7.4, d: 7.4, h: 13.9, model: 'h05', at: 50, y: 30, gap: 6, chamber: cab.chambers[0].id, vpd: true, set: {mode: 'rh', v: 75, level: 3}}];
-    /* an inline exhaust fan with a carbon filter, high in the cabinet's bottom chamber, on a VPD target */
-    tent.fans = [{id: 'tent-fan1', name: 'Tent fan', model: 't4', filter: true, wall: 'back', at: 50, set: {mode: 'vpd', v: 0.8, lo: 2, hi: 8}}];
-    cab.fans = [{id: 'cabinet-fan1', name: 'AeroZesh T4', model: 't4', filter: true, wall: 'back', at: 50, chamber: cab.chambers[cab.chambers.length - 1].id, set: {mode: 'vpd', v: 1.1, lo: 2, hi: 8}}];
+    /* inline exhaust fans with carbon filters, high in the tent and in the cabinet's bottom chamber, in Auto with a temperature and a humidity range */
+    tent.fans = [{id: 'tent-fan1', name: 'Tent fan', model: 't4', filter: true, wall: 'back', at: 50, set: {mode: 'auto', t: [22, 28], rh: [60, 75], lo: 2, hi: 8}}];
+    cab.fans = [{id: 'cabinet-fan1', name: 'AeroZesh T4', model: 't4', filter: true, wall: 'back', at: 50, chamber: cab.chambers[cab.chambers.length - 1].id, set: {mode: 'auto', t: [22, 27], rh: [55, 72], lo: 2, hi: 8}}];
     return Garden.normalize(g);
   }
 
