@@ -113,7 +113,7 @@ const FIGS = [
   {h: 'Green', u: '%', min: 100, s: [['green', 'Green']], H: 110},
   {h: 'Height', u: ' in', min: 6, s: [['ht', 'Height']], H: 110, only: 'ht'}
 ];
-let T = null, pickAt = -1, rangeSet = false;
+let T = null, rangeSet = false;
 /* the climate where this box is, from a hygrometer, drawn under the colour on the same dates */
 let AIR = null, airKey = '', airOn = (() => { try { return localStorage.getItem('gd-air') !== '0'; } catch { return true; } })();
 const tempU = (() => { try { return localStorage.getItem('gd-temp'); } catch { return null; } })() || (/^en-(US|LR)|^my/.test(navigator.language || '') ? 'F' : 'C'), toU = c => tempU === 'F' ? c * 9 / 5 + 32 : c;
@@ -139,45 +139,27 @@ async function colorLoad() {
   if (!cam || cam.id !== id || chartFor() !== z) return;
   /* start on the shortest range that shows everything there is, up to a week */
   if (!rangeSet) { rangeSet = true; const d = r.first ? (Date.now() - new Date(r.first)) / 864e5 : 0, fit = d <= 1 ? 1 : d <= 3 ? 3 : 7; if (fit !== days) { days = fit; return colorLoad(); } }
-  T = r; pickAt = -1; colorDraw(); airLoad();
+  T = r; colorDraw(); airLoad();
 }
 function colorDraw() {
   airBtn(); $('cDays').innerHTML = [1, 3, 7, 30].map(d => `<button data-d="${d}" aria-pressed="${d === days}">${d === 1 ? '1 day' : d + ' days'}</button>`).join('');
-  const rows = T.rows, W = $('charts').clientWidth || 340, L = 38, R = 10, t1 = Date.now(), t0 = t1 - days * 864e5, X = t => L + (t - t0) / (t1 - t0) * (W - L - R), at = t => +new Date(t);
-  const k = pickAt >= 0 && pickAt < rows.length ? pickAt : rows.length - 1, now = rows[k];
-  $('cAt').textContent = !rows.length ? (T.first ? 'No color readings in this range yet. A new box starts with the next photo.' : 'Readings appear after the first photo.') : `${pickAt >= 0 ? '' : 'Latest reading: '}${nice(now.ts)}. Drag across a chart to see other times.`;
-  const AF = AIR && AIR.pts && AIR.pts.length > 1 ? [{h: 'Temperature', u: '°' + tempU, k: 't', cv: toU, d: 1}, {h: 'Humidity', u: '%', k: 'h', d: 0}, {h: 'VPD', u: ' kPa', k: 'vpd', d: 2}] : [];
-  const pickT = rows.length ? at(now.ts) : 0, airAt = k => { let b = null; for (const p of AIR.pts) if (!b || Math.abs(p.at - pickT) < Math.abs(b.at - pickT)) b = p; return b && Math.abs(b.at - pickT) < 2 * 36e5 ? b['' + k + AIR.a.k] : null; };
-  $('charts').innerHTML = !rows.length ? '' : FIGS.filter(f => !f.only || rows.some(r => r[f.only] != null)).map((f, n) => {
-    const H = f.H, B = 20, peak = Math.max(...rows.flatMap(r => f.s.map(([q]) => r[q] || 0))), step = f.u === '%' ? [10, 20, 40, 60, 80, 100].find(v => v >= Math.max(f.min, peak)) || 100 : Math.ceil(Math.max(f.min, peak) / 6) * 6, Y = v => 8 + (H - B - 8) * (1 - v / step);
-    const txt = (x, y, v, a) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-size="12" fill="var(--soft)">${v}</text>`; let o = '';
-    for (const q of [0, .5, 1]) o += `<line x1="${L}" x2="${W - R}" y1="${Y(q * step)}" y2="${Y(q * step)}" stroke="var(--line)"/>` + txt(L - 6, Y(q * step) + 4, Math.round(q * step) + (f.u === '%' ? '%' : ''), 'end');
-    for (const q of [0, .5, 1]) { const d = new Date(t0 + q * (t1 - t0)); o += txt(L + q * (W - L - R), H - 4, days === 1 ? d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}), q ? q === 1 ? 'end' : 'middle' : 'start'); }
-    for (const m of T.marks) { const x = X(at(m.d + 'T12:00')); if (x > L && x < W - R) o += `<line x1="${x}" x2="${x}" y1="8" y2="${H - B}" stroke="var(--soft)" stroke-dasharray="3 4"/>`; }
-    for (const [q] of f.s) {
-      const p = rows.filter(r => r[q] != null).map(r => [X(at(r.ts)), Y(r[q])]), c = `var(--c-${q})`;
-      if (p.length > 1) o += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${p.map(a => a.map(v => v.toFixed(1)).join()).join(' ')}"/>`;
-      if (p.length && p.length < 13) o += p.map(a => `<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3" fill="${c}"/>`).join('');
-      if (now[q] != null) o += `<circle cx="${X(at(now.ts)).toFixed(1)}" cy="${Y(now[q]).toFixed(1)}" r="4.5" fill="${c}" stroke="var(--panel)" stroke-width="2"/>`;
-    }
-    if (pickAt >= 0) o += `<line x1="${X(at(now.ts))}" x2="${X(at(now.ts))}" y1="8" y2="${H - B}" stroke="var(--ink)" stroke-width="1"/>`;
-    return `<div class="fig"><h3>${f.h}</h3><svg data-f="${n}" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${f.h} over ${days === 1 ? '1 day' : days + ' days'}">${o}</svg><div class="key">${f.s.map(([q, t]) => `<span><i style="background:var(--c-${q})"></i>${t} <b>${fmt(now[q], f.u)}</b></span>`).join('')}</div></div>`;
-  }).join('') + AF.map(f => {
-    const H = 100, B = 20, P = AIR.pts.map(p => [p.at, (f.cv || (v => v))(p[f.k + AIR.a.k])]).filter(p => p[0] >= t0), v = P.map(p => p[1]); if (P.length < 2) return '';
-    let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < .2) { lo -= .5; hi += .5; } const pd = (hi - lo) * .12; lo -= pd; hi += pd; const Y = y => 8 + (H - B - 8) * (hi - y) / (hi - lo), r = y => y.toFixed(f.d) + f.u;
-    let o = ''; for (const q of [lo + pd, hi - pd]) o += `<line x1="${L}" x2="${W - R}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(q) + 4}" text-anchor="end" font-size="12" fill="var(--soft)">${q.toFixed(f.d === 2 ? 1 : 0)}</text>`;
-    o += `<path fill="none" stroke="var(--c-air)" stroke-width="2" stroke-linejoin="round" d="${P.map((p, i) => (i && p[0] - P[i - 1][0] < 2 * 36e5 ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}"/>`;
-    if (pickAt >= 0) o += `<line x1="${X(pickT)}" x2="${X(pickT)}" y1="8" y2="${H - B}" stroke="var(--ink)" stroke-width="1"/>`;
-    const val = airAt(f.k); return `<div class="fig"><h3>${f.h}</h3><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${f.h} over the same dates">${o}</svg><div class="key"><span><i style="background:var(--c-air)"></i>${esc(AIR.a.s.name)} <b>${val == null ? '–' : r((f.cv || (v => v))(val))}</b></span></div></div>`;
-  }).join('') + (AF.length ? '<p class="s">Temperature, humidity and VPD from the hygrometer in this space, on the same dates as the color. Drag across any chart to compare one moment.</p>' : '') + (T.marks.length ? '<p class="s">Dashed lines mark days with a water change or reading in Care.</p>' : '') + '<p class="s">Share of the leaves the camera can see. Changing light can shift these numbers.</p>';
+  const rows = T.rows, t1 = Date.now(), t0 = t1 - days * 864e5, at = t => +new Date(t), now = rows[rows.length - 1];
+  $('cAt').textContent = !rows.length ? (T.first ? 'No color readings in this range yet. A new box starts with the next photo.' : 'Readings appear after the first photo.') : `Latest reading: ${nice(now.ts)}. Drag across a chart to read every chart at one moment, or tap Full screen for a bigger view.`;
+  /* the same purple for the hours with the lights off as on the garden's climate charts, from this camera's light times */
+  const NT = GDC.nights(t0, t1, {on: cam.on, off: cam.off}), marks = T.marks.map(m => ({t: at(m.d + 'T12:00'), label: 'Water change or reading'})), span = days === 1 ? 'the last day' : `the last ${days} days`, ranges = {opts: [1, 3, 7, 30].map(d => [d, d === 1 ? '1 day' : d + ' days']), now: days, pick: d => { days = d; colorLoad(); }};
+  const AF = AIR && AIR.pts && AIR.pts.length > 1 ? [{h: 'Temperature', u: '°' + tempU, k: 't', cv: toU, d: 1, tick: v => Math.round(v) + '°'}, {h: 'Humidity', u: '%', k: 'h', d: 0}, {h: 'VPD', u: ' kPa', k: 'vpd', d: 2, tick: v => +v.toFixed(2) + ''}] : [];
+  $('charts').innerHTML = !rows.length ? '' : FIGS.filter(f => !f.only || rows.some(r => r[f.only] != null)).map((f, n) => GDC.figure({
+    id: 'leaf-' + n, title: f.h, t0, t1, ranges, nights: NT, marks, zero: 1, floor: f.min, H: f.H - 20, note: 'Share of the leaves the camera sees, ' + span,
+    fmt: v => fmt(v, f.u), tick: v => Math.round(v) + (f.u === '%' ? '%' : ''),
+    series: f.s.map(([q, t]) => ({name: t, c: `var(--c-${q})`, gap: 1.5 * 864e5, pts: rows.filter(r => r[q] != null).map(r => [at(r.ts), +r[q]])}))
+  })).join('') + AF.map(f => GDC.figure({
+    id: 'air-' + f.k, title: f.h, t0, t1, ranges, nights: NT, marks, H: 92, note: AIR.a.s.name + ', the hygrometer in this space',
+    fmt: v => v.toFixed(f.d) + f.u, tick: f.tick,
+    series: [{name: AIR.a.s.name, c: 'var(--c-air)', gap: 36e5, pts: AIR.pts.map(p => [p.at, (f.cv || (v => v))(p[f.k + AIR.a.k])]).filter(p => p[1] != null && Number.isFinite(p[1]))}]
+  })).join('') + (AF.length ? '<p class="s">Temperature, humidity and VPD from the hygrometer in this space, on the same dates as the color.</p>' : '') + (NT.length ? '<p class="s">Purple marks the hours with the lights off, from this camera’s light times.</p>' : '') + (T.marks.length ? '<p class="s">Dashed lines mark days with a water change or reading in Care.</p>' : '') + '<p class="s">Share of the leaves the camera can see. Changing light can shift these numbers.</p>';
   $('cTable').hidden = !rows.length; $('cTable').lastElementChild.innerHTML = `<table><thead><tr><th>When</th><th>Green</th><th>Yellow</th><th>Brown</th><th>Purple</th><th>Height</th></tr></thead><tbody>${[...rows].reverse().slice(0, 200).map(r => `<tr><td>${esc(nice(r.ts))}</td>${['green', 'yellow', 'brown', 'purple'].map(q => `<td>${fmt(r[q], '%')}</td>`).join('')}<td>${fmt(r.ht, ' in')}</td></tr>`).join('')}</tbody></table>`;
 }
-for (const t of ['pointerdown', 'pointermove']) $('charts').addEventListener(t, e => {
-  const g = e.target.closest('svg') || $('charts').querySelector('svg'); if (!g || !T || !T.rows.length || (t === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons)) return;
-  if (t === 'pointerdown') $('charts').setPointerCapture(e.pointerId); /* keeps following a finger while the chart redraws */
-  const r = g.getBoundingClientRect(), W = r.width, t1 = Date.now(), x = t1 - days * 864e5 + (e.clientX - r.left - 38) / (W - 48) * days * 864e5;
-  let best = 0; T.rows.forEach((q, i) => { if (Math.abs(new Date(q.ts) - x) < Math.abs(new Date(T.rows[best].ts) - x)) best = i; }); if (best !== pickAt) { pickAt = best; colorDraw(); }
-});
+GDC.bind($('charts'));
 $('cAir').onclick = () => { airOn = !airOn; try { localStorage.setItem('gd-air', airOn ? '1' : '0'); } catch { /* fine */ } airKey = '-'; airLoad(); airBtn(); };
 const airBtn = () => { const a = cam && airFor(chartFor()); $('cAir').hidden = !a; $('cAir').textContent = airOn ? 'Hide climate' : 'Add climate'; $('cAir').setAttribute('aria-pressed', airOn); };
 $('cFor').onchange = () => { const z = $('cFor').value; sel = z === 'all' ? null : z; if (!mode) { draft = null; paint(); } colorLoad(); };

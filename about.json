@@ -1,7 +1,17 @@
 {
  "name": "GrowDouble",
- "version": "2.29",
+ "version": "2.30",
  "history": [
+  {
+   "version": "2.30",
+   "date": "2026-12-24",
+   "changes": [
+    "Every chart has a Full screen button: the garden's climate and leaf color charts, and the camera page's color, height and climate charts",
+    "Every chart uses the same look: purple for the hours with the lights off, Lights on and Lights off marked along the top, the target range in green, and dashed lines for water changes",
+    "Full screen shows the latest, low, high and average, how much of the time the air was in target, a reading bar that follows your finger with the time, lights on or off and in or out of target, the latest value at the end of each line, and Day, Week and Month buttons",
+    "In full screen, tap a name to hide or show that line, use the arrow keys to step through readings, turn the phone sideways for a wider chart, and press Back or ✕ to close. It updates as new readings come in"
+   ]
+  },
   {
    "version": "2.29",
    "date": "2026-12-24",
