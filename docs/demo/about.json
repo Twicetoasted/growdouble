@@ -1,7 +1,14 @@
 {
  "name": "GrowDouble",
- "version": "2.27",
+ "version": "2.28",
  "history": [
+  {
+   "version": "2.28",
+   "date": "2026-12-24",
+   "changes": [
+    "The title reads GrowDouble, with its version, and by TwiceToasted in purple underneath"
+   ]
+  },
   {
    "version": "2.27",
    "date": "2026-12-24",
