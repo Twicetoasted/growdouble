@@ -21,7 +21,7 @@ To build one yourself on GitHub instead:
 - When GrowDouble is running in Termux, the app opens that copy instead, with your records, and passes it hygrometer readings. See [Hygrometers](hygrometers.md).
 - To move your records over, use Download a backup and Bring in a backup in the Setup tab. Photos and cameras don't move.
 - Uninstalling the app deletes its records and photos. Download a backup first.
-- Google Drive copies aren't in the app yet.
+- Google Drive copies work in the app: rclone is built in. See [Google Drive](google-drive.md).
 - If it doesn't start, it shows its own log with a button to copy it.
 
 ## Signing it as your own

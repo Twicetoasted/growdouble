@@ -1,7 +1,7 @@
 'use strict';
 /* GrowDouble: plant cameras and a 3D plant tracker in one app. Needs only Node and ffmpeg. It runs in Termux, inside the Android app,
    or on any computer. Everything you record lives in ~/growdouble-data, apart from this folder, so updating the app never touches it. */
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const http = require('http'), net = require('net'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const cam = require('./lib/camera'), {analyze, inches} = require('./lib/analyze'), {advice, isPurple} = require('./lib/advice'), lapse = require('./lib/timelapse'), drive = require('./lib/drive'), Garden = require('./lib/garden');
 
 const PORT = +process.env.PORT || 8790, HERE = __dirname, DATA = process.env.GROWDOUBLE_DATA || path.join(os.homedir(), 'growdouble-data');
@@ -493,6 +493,8 @@ async function api(req, res, u, me) {
     }
     saveConf(); plan(); cams.forEach(publish); return send(res, {ok: 1});
   }
+  if (p === '/api/drive/connect' && req.method === 'POST') { const b = await body(req); return send(res, await drive.connect(String(b.id || '').trim(), String(b.secret || '').trim()).then(drive.connecting)); }
+  if (p === '/api/drive/connect' && req.method === 'GET') return send(res, drive.connecting());
   if (p === '/api/drive/look' && req.method === 'POST') return send(res, {...await drive.look(), on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER});
   if (p === '/api/backup' && !write) { res.writeHead(200, {'content-type': 'application/json', 'content-disposition': `attachment; filename="growdouble-records-${dayOf(new Date())}.json"`}); return res.end(JSON.stringify({copied: dayOf(new Date()), docs}, null, 1)); }
   if (p === '/api/cameras' && req.method === 'POST') { const c = {id: uid(), name: 'Camera', url: '', user: '', pass: '', on: '00:00', off: '00:00', auto: false, zones: []}; edit(c, await body(req)); if (!c.url) throw new Bad('Enter the camera’s address.'); cams.push(c); saveCams(); publish(c); return send(res, brief(c)); }
@@ -538,9 +540,19 @@ const handler = (req, res) => {
   if (f.endsWith('.html')) return fs.readFile(path.join(HERE, 'public', f), 'utf8', (e, s) => { if (e) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, {'content-type': TYPES['.html'], 'cache-control': 'no-cache'}); res.end(s.replaceAll('{{version}}', VERSION).replace('{{boot}}', boot)); });
   sendFile(res, path.join(HERE, 'public', f), f.startsWith('vendor/') ? 'max-age=86400' : 'no-cache');
 };
+/* Only for rclone in the Android app (lib/drive.js): it can't look up names there, so it asks this server to reach Google.
+   Only from this phone itself, and only to Google's own addresses on the HTTPS port. */
+function proxy(req, sock, head) {
+  const m = /^([a-z0-9.-]+):(\d+)$/i.exec(req.url || ''), here = local(sock.remoteAddress);
+  if (!here || !m || +m[2] !== 443 || !drive.GOOGLE.test(m[1])) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  const up = net.connect(443, m[1], () => { sock.write('HTTP/1.1 200 Connection established\r\n\r\n'); if (head && head.length) up.write(head); up.pipe(sock); sock.pipe(up); });
+  const stop = () => { up.destroy(); sock.destroy(); };
+  up.on('error', e => { log('Couldn’t reach', m[1] + ':', e.code || e.message); stop(); }); sock.on('error', stop); up.setTimeout(120000, stop);
+}
 let server;
 function listen(first) {
   server = http.createServer(handler);
+  server.on('connect', proxy);
   server.on('error', e => { if (e.code === 'EADDRINUSE') { console.error(`\nSomething is already using number ${PORT}. If GrowDouble is already running, just open http://localhost:${PORT}\nOtherwise start it with another number:  PORT=8791 bash start.sh\n`); process.exit(3); } throw e; });
   server.listen(PORT, conf.lan && conf.pass ? '0.0.0.0' : '127.0.0.1', () => { if (first) console.log(`\n  GrowDouble is running.\n  On this phone, open  http://localhost:${PORT}\n  Leave this window running. Press Ctrl+C to stop.\n`); });
 }

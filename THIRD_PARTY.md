@@ -13,6 +13,7 @@ Only in the Android app (downloaded by `android/fetch.sh`, not in the repo):
 |---|---|---|
 | Node.js 18.20.4 for Android | MIT, with its own third-party notices | https://github.com/nodejs-mobile/nodejs-mobile |
 | ffmpeg and its libraries, including x264 and x265 | GPL, with LGPL and other parts | https://ffmpeg.org, built from https://github.com/termux/termux-packages, packaged at https://github.com/yausername/youtubedl-android (commit d725d5c9) |
+| rclone, in the Android app | MIT | https://rclone.org, the release build from https://github.com/rclone/rclone/releases (v1.76.1, linux-arm64) |
 
 ffmpeg runs as its own separate program. If you hand out the APK, the GPL asks you to also offer ffmpeg's source, so keep these links with it.
 

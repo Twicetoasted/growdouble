@@ -1,7 +1,15 @@
 {
  "name": "GrowDouble",
- "version": "2.23",
+ "version": "2.24",
  "history": [
+  {
+   "version": "2.24",
+   "date": "2026-12-23",
+   "changes": [
+    "The Android app copies photos to Google Drive too. rclone is built in: type your Google client ID and secret in setup step 8, sign in to Google in your browser, and it connects",
+    "In the app, rclone reaches Google through GrowDouble's own server, which only lets it through to Google, only from the same phone"
+   ]
+  },
   {
    "version": "2.23",
    "date": "2026-12-23",

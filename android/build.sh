@@ -18,6 +18,8 @@ CC=$(newest "$NDK/toolchains/llvm/prebuilt/*/bin")/aarch64-linux-android24-clang
 "$CC" -O2 -Wall -fPIC -shared -Wl,-z,max-page-size=16384 -Wl,-soname,libgrowdouble.so -Wl,--allow-shlib-undefined \
   -o "$B/apk/lib/arm64-v8a/libgrowdouble.so" jni/growdouble.c "$P/node/bin/arm64-v8a/libnode.so"
 cp "$P/ff/libffmpeg.so" "$P/ff/fflib/libc++_shared.so" "$B/apk/lib/arm64-v8a/"
+# rclone, for Google Drive. Android only lets an app run programs from its library folder, so it goes there under a library's name.
+cp "$P/rclone/rclone" "$B/apk/lib/arm64-v8a/librclone.so"
 # Node as made by nodejs-mobile only loads on phones with 4 KB memory pages; this re-lays it out for 16 KB pages too
 python3 align16k.py "$P/node/bin/arm64-v8a/libnode.so" "$B/apk/lib/arm64-v8a/libnode.so" --check
 

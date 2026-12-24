@@ -40,7 +40,7 @@ public class NodeService extends Service {
       int code = ServerService.run(new String[] {"node", new File(app, "lib/apk-boot.js").getPath()}, new String[] {
           "HOME", files.getPath(), "TMPDIR", getCacheDir().getPath(), "GROWDOUBLE_DATA", new File(files, "growdouble-data").getPath(),
           "GROWDOUBLE_HOST", "apk", "PORT", "" + ServerService.PORT, "TZ", TimeZone.getDefault().getID(),
-          "FFMPEG", nat + "/libffmpeg.so", "LD_LIBRARY_PATH", libs.getPath()}, log.getPath());
+          "FFMPEG", nat + "/libffmpeg.so", "RCLONE", nat + "/librclone.so", "LD_LIBRARY_PATH", libs.getPath()}, log.getPath());
       ServerService.note(log, "The server stopped with code " + code);
     } catch (Throwable e) {
       Log.e("GrowDouble", "The server could not start", e);
