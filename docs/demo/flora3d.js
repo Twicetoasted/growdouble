@@ -202,11 +202,28 @@
         for (let i = 0; i < 2; i++) K.leaf(lk, prev, a + (i ? .6 : -.6), -1 - R() * .3, 0, ls * .32, tint(1));
       }
     }
-    /* clay pebbles filling a net cup to just below its rim: rounded, a little lumpy, terracotta of slightly different shades */
+    /* clay pebbles packed into a net cup: a lower layer seen through the gaps, a full top layer at the rim, and a low mound in the middle.
+       Every pebble in the garden is one instance of the same small shape, so hundreds of them still draw in a single call. */
     function pebbles(o) {
-      const {x, y0, z, rad, R, add} = o, n = Math.max(10, Math.min(80, Math.round(rad * rad * 3.2)));
-      for (let i = 0; i < n; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * rad * .8, s = .16 + R() * .13;
-        add('pebble', new T.Matrix4().compose(new T.Vector3(x + Math.cos(a) * r, y0 + .2 + R() * .22 + (1 - r / rad) * .18, z + Math.sin(a) * r), Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)).clone(), new T.Vector3(s * (.85 + R() * .3), s * (.78 + R() * .2), s * (.85 + R() * .3))), hsl(.045 + R() * .03, .45 + R() * .18, .34 + R() * .13)); }
+      const {x, y0, z, rad, R, add} = o, s = Math.max(.14, Math.min(.26, rad * .13)), out = rad - s * .7;
+      const put = (px, py, pz, sz, dark) => add('pebble', new T.Matrix4().compose(new T.Vector3(px, py, pz),
+        Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)).clone(),
+        new T.Vector3(sz * (.88 + R() * .26), sz * (.8 + R() * .18), sz * (.88 + R() * .26))),
+        hsl(.045 + R() * .03, .42 + R() * .2, (dark ? .22 : .33) + R() * .12));
+      /* two staggered hexagonal layers, each pebble nudged a little so the rows don't show */
+      for (let L = 0; L < 2; L++) {
+        const g = s * 1.82, rows = Math.ceil(out / (g * .866)) + 1, y = y0 - .12 + L * s * 1.25, sh = L ? g / 2 : 0;
+        for (let j = -rows; j <= rows; j++) for (let i = -rows; i <= rows; i++) {
+          let px = (i + (j & 1 ? .5 : 0)) * g + sh, pz = j * g * .866 + (L ? g * .29 : 0);
+          px += (R() - .5) * s * .5; pz += (R() - .5) * s * .5;
+          const r = Math.hypot(px, pz); if (r > out) continue;
+          put(x + px, y + (R() - .5) * s * .3 + (L ? (1 - r / rad) * s * .9 : 0), z + pz, s * (.85 + R() * .35), !L);
+        }
+      }
+      /* a few more heaped around the stem */
+      const n = Math.round(rad * 4);
+      for (let i = 0; i < n; i++) { const a = R() * 6.283, r = s * 1.2 + R() * rad * .45;
+        put(x + Math.cos(a) * r, y0 - .12 + s * 2.2 + (1 - r / rad) * s * .6, z + Math.sin(a) * r, s * (.8 + R() * .3), false); }
     }
     return {KINDS, cannabis, potato, pebbles, geos: Object.values(G)};
   };

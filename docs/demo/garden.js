@@ -50,6 +50,15 @@ const MISTERS = {
   other: {name: 'Another humidifier', w: 8, d: 8, h: 14}
 };
 
+/* inline exhaust fans, for their size, airflow and power. The fan hangs near the top of its space, usually pulling air
+   through a carbon filter and pushing it out of a port by a duct. Sizes in inches: the fan body's length and width, and the filter's. */
+const FANS = {
+  t4: {name: 'VIVOSUN AeroZesh T4 (4", 210 CFM)', cfm: 210, watts: 20, duct: 4, len: 11.6, dia: 6.7, filter: {dia: 6.9, len: 11.8}},
+  t6: {name: 'VIVOSUN AeroZesh T6 (6", about 400 CFM)', cfm: 400, watts: 40, duct: 6, len: 13, dia: 8.6, filter: {dia: 8.7, len: 16}},
+  other: {name: 'Another inline fan', cfm: 200, watts: 30, duct: 4, len: 11, dia: 6.5, filter: {dia: 6.9, len: 12}}
+};
+const FAN_MODES = ['off', 'speed', 'temp', 'rh', 'vpd'];
+
 /* the missing corner, as a block on the floor */
 const gone = a => { const c = a.notch; if (!c) return null; return {id: '', x: (c.corner[1] === 'l' ? -1 : 1) * (a.w - c.w) / 2, z: (c.corner[0] === 'b' ? -1 : 1) * (a.d - c.d) / 2, w: c.w, d: c.d}; };
 
@@ -117,6 +126,24 @@ function normalize(g) {
         /* how much higher its own probe reads than the hygrometer, in % humidity, from a side-by-side look */
         if (s.off != null && s.off !== '' && Number.isFinite(+s.off)) { h.set.off = Math.round(num(s.off, -30, 30, 0)); h.set.offAt = num(s.offAt, 0, 1e13, 0); }
       }
+      return h;
+    });
+    /* exhaust fans hang inside, near the top of their space, and blow out through a port on one side.
+       In a cabinet with several chambers each fan belongs to one chamber: the one chosen, or the bottom (main) one. */
+    o.fans = (Array.isArray(a.fans) ? a.fans : []).slice(0, 4).map((q, n) => {
+      q = q || {}; const mo = FANS[q.model] ? q.model : 't4', M = FANS[mo], wall = WALLS.includes(q.wall) ? q.wall : 'back';
+      const h = {id: own(q.id, o.id + '-fan'), kind: 'fan', name: text(q.name, n ? 'Exhaust fan ' + (n + 1) : 'Exhaust fan'), model: mo, inside: true, wall,
+        filter: !(q.filter === false || q.filter === 'false'), at: num(q.at, 0, 100, 50), cfm: Math.round(num(q.cfm, 10, 3000, M.cfm)), watts: Math.round(num(q.watts, 1, 1000, M.watts))};
+      let lo = 0, hi = o.h;
+      if (kind === 'cabinet' && o.chambers.length > 1) { const i = o.chambers.findIndex(c => c.id === q.chamber), k = i >= 0 ? i : o.chambers.length - 1; h.chamber = o.chambers[k].id; [lo, hi] = spanOf(o, k); }
+      /* how high its middle hangs, from the floor: by default just under the top of its space, above the light */
+      h.y = num(q.y, lo + 3, Math.max(lo + 3, hi - 2), Math.max(lo + 3, hi - M.dia / 2 - 1.5));
+      /* what it is set to: off, a fixed speed (1 to 10), or automatic to a temperature (°C), humidity (%) or VPD (kPa),
+         with the slowest and fastest speeds it may use while automatic */
+      const st = q.set || {}, mode = FAN_MODES.includes(st.mode) ? st.mode : '', lim = {rh: [30, 95, 60], vpd: [0.2, 3, 1.1], temp: [10, 40, 27]}[mode];
+      h.set = {mode, v: lim ? num(st.v, lim[0], lim[1], lim[2]) : null};
+      if (mode === 'speed') h.set.level = Math.round(num(st.level, 1, 10, 5));
+      if (lim) { h.set.lo = st.lo === '' || st.lo == null ? null : Math.round(num(st.lo, 0, 10, 2)); h.set.hi = st.hi === '' || st.hi == null ? null : Math.round(num(st.hi, 1, 10, 10)); }
       return h;
     });
     return o;
@@ -189,5 +216,5 @@ const example = () => normalize({name: 'Example Garden', areas: [
   {id: 'tent', kind: 'tent', name: 'Veg tent', w: 48, d: 24, h: 72, systems: [{id: 'tank', type: 'tank', name: 'DWC tote', cols: 4, rows: 2, w: 24, d: 14}]},
   {id: 'cabinet', kind: 'cabinet', name: 'Clone cabinet', w: 24, d: 18, h: 60, chambers: [{id: 'cabinet-c1', h: 16, light: {type: 'bars', cols: 1, rows: 3, w: 16}, systems: [{id: 'cloner', type: 'cloner', w: 14, d: 11, h: 6}]}, {id: 'cabinet-c2', h: 40, systems: [{id: 'nft', type: 'tank', name: 'Small reservoir', cols: 2, rows: 2, w: 14, d: 12, h: 9}]}]}
 ]});
-return {KINDS, SYSTEMS, LIGHTS, LOOKS, parseSize, parseLen, sayLen, boxLen, normalize, zones, systems, spaces, spanOf, WALLS, DEVICES, MISTERS, outline, gone, doorOf, spread, place, example};
+return {KINDS, SYSTEMS, LIGHTS, LOOKS, parseSize, parseLen, sayLen, boxLen, normalize, zones, systems, spaces, spanOf, WALLS, DEVICES, MISTERS, FANS, FAN_MODES, outline, gone, doorOf, spread, place, example};
 });

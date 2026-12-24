@@ -11,12 +11,12 @@ No account, no subscription, no cloud.
 | ![A room built from its size](docs/images/room.png) | ![A plant's page](docs/images/plant.png) | ![The setup guide](docs/images/guide.png) |
 
 - **Any space.** Tents, cabinets and whole rooms, built from the sizes you type in.
-- **Any system.** Reservoirs, cloners, pots, rails and flood tables. Add heaters and humidifiers too, inside or ducted in from outside.
+- **Any system.** Reservoirs, cloners, pots, rails and flood tables. Add heaters, humidifiers and inline exhaust fans too, inside or ducted in from outside.
 - **Every plant.** Stage, moves, clones, notes and heights, with a timeline.
 - **Realistic plants.** Cannabis and sweet potatoes in 3D are drawn the way they grow, from their stage, height, days in flower and the camera's leaf color readings.
 - **Cameras.** Scheduled photos, leaf color charts, height from a ruler, and timelapses. Open any photo full screen at full resolution to zoom into a leaf, take out the grow lights' tint, see the leaf color map, compare with an earlier photo, and note what you see on the plant's timeline.
 - **Care.** Water changes, pH, EC and temperature, with reminders, and a nutrient mixer that works out each dose for your reservoir from your own recipes.
-- **Climate.** Temperature, humidity and VPD from a Bluetooth hygrometer, charted next to leaf color, with targets for each stage and suggested humidifier and heater settings. Needs the Android app, see [Hygrometers](docs/hygrometers.md).
+- **Climate.** Temperature, humidity and VPD from a Bluetooth hygrometer, charted next to leaf color, with targets for each stage and suggested humidifier, heater and exhaust fan settings (a target temperature, humidity or VPD, and the slowest and fastest speeds). Needs the Android app, see [Hygrometers](docs/hygrometers.md).
 - **Notifications.** Phone notifications for climate problems, plant color warnings, care reminders and app problems, plus a daily or weekly summary, through the free ntfy app. See [Notifications](docs/notifications.md).
 - **Electricity.** What each area costs to run, and each plant's share, from your devices' watts and your state's average price or your own.
 - **Backups.** A backup of your records every day, kept on the phone and copied to Google Drive or the phone's Downloads.

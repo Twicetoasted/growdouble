@@ -88,3 +88,15 @@ test('clones: targets by age, a plan, swings, a drying trend and leaves', () => 
   for (const want of ['Humidity swings', 'Getting drier each day', 'Clone plan', 'Leaves and dry air']) assert.ok(t.includes(want), want + ' missing: ' + t);
   assert.match(r.notes.find(x => x.t === 'Leaves and dry air').d, /2 of 6 clones: drooping/);
 });
+test('exhaust fan on a VPD target: humid flower room gets fan advice, not generic advice', () => {
+  const r = C.review(day(on => on ? [25, 72] : [20, 70]), {stage: 'flower', lights: {on: '06:00', off: '18:00'}, fan: 'the T4', fanSet: {mode: 'vpd', v: 0.7, lo: 1, hi: 10}, now});
+  const t = r.notes.map(n => n.t + ': ' + n.d).join('\n');
+  assert.ok(!/A humidifier can't remove/.test(t), t);
+  assert.match(t, /the T4/); assert.ok(r.rec && r.rec.fan.mode === "vpd" && r.rec.fan.v > 0.7, JSON.stringify(r.rec));
+  assert.ok(r.rec.fanSpeeds && r.rec.fanSpeeds.hi === 10);
+});
+test('exhaust fan in temperature mode is not told to run faster for heat', () => {
+  const r = C.review(day(on => on ? [31, 50] : [22, 55]), {stage: 'veg', lights: {on: '06:00', off: '00:00'}, fan: 'the T4', fanSet: {mode: 'temp', v: 33, lo: 2, hi: 10}, now, deg: c => Math.round(c) + '°C', diff: c => c.toFixed(1) + ' °C'});
+  const t = r.notes.map(n => n.t); assert.ok(!t.includes('Too hot with the lights on'), t);
+  assert.ok(r.notes.some(n => /the T4/.test(n.t) && /set it to 27/.test(n.d)), JSON.stringify(r.notes));
+});

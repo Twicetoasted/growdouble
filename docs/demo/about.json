@@ -1,7 +1,19 @@
 {
  "name": "GrowDouble",
- "version": "2.37",
+ "version": "2.38",
  "history": [
+  {
+   "version": "2.38",
+   "date": "2026-12-24",
+   "changes": [
+    "Exhaust fans: add an inline fan to any tent, cabinet chamber or room in the area editor, with its model (VIVOSUN AeroZesh T4 or T6, or another), whether it pulls through a carbon filter, which side it blows out of, and how high it hangs",
+    "The fan's settings go in the Climate tab: off, a fixed speed, or Auto with a target temperature, humidity or VPD, plus the slowest and fastest speeds. GrowDouble suggests each one for the stage and shows a Use this button",
+    "Climate advice takes the fan into account: a target that is too high or too low, a fan that isn't keeping up, a slowest speed that lets humidity build at night or pulls out heat, and a fan and humidifier or heater that work against each other",
+    "The fan, its carbon filter and the duct are in the 3D view, with airflow drawn into the filter and out the port. In a cabinet with no room for them end to end, they sit side by side joined by a U-bend",
+    "Fans count in the electricity cost",
+    "Clay pebbles now fill each net cup: two packed layers with a low mound around the stem, instead of a scattered few"
+   ]
+  },
   {
    "version": "2.37",
    "date": "2026-12-24",
