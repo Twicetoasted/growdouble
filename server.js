@@ -304,7 +304,7 @@ function sendLapse(req, res, f, save) {
 
 /* ───────── web server ───────── */
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml'};
-const PAGES = {'/': 'index.html', '/cameras': 'cameras.html', '/shim.js': 'shim.js', '/cameras.js': 'cameras.js', '/charts.js': 'charts.js', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg', '/about.json': '../about.json', '/vendor/three.min.js': 'vendor/three.min.js', '/vendor/OrbitControls.js': 'vendor/OrbitControls.js', '/vendor/archivo.woff2': 'vendor/archivo.woff2'};
+const PAGES = {'/': 'index.html', '/cameras': 'cameras.html', '/shim.js': 'shim.js', '/cameras.js': 'cameras.js', '/charts.js': 'charts.js', '/photos.js': 'photos.js', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg', '/about.json': '../about.json', '/vendor/three.min.js': 'vendor/three.min.js', '/vendor/OrbitControls.js': 'vendor/OrbitControls.js', '/vendor/archivo.woff2': 'vendor/archivo.woff2'};
 const local = a => /^(::1|127\.|::ffff:127\.)/.test(a || '');
 const hash = (p, salt) => crypto.scryptSync(p, salt, 32).toString('hex');
 const good = new Set(); let misses = [];
@@ -580,7 +580,7 @@ async function api(req, res, u, me) {
       const s = lapse.status(); return send(res, {job: s && s.cam === c.id ? s : s && s.state === 'working' ? {state: 'busy'} : null, list: lapses().filter(t => t.cam === c.id).reverse()});
     }
     if (m[2] === 'status') { const h = history(c), l = h[h.length - 1]; return send(res, {photo: (h.filter(r => r.file).pop() || {}).ts || null, last: l ? {ts: l.ts, status: l.status, note: l.note || ''} : null, next: nextFor(c), ready: brief(c).ready, drive: driveState(c)}); }
-    if (m[2] === 'photos') { const h = history(c).filter(r => r.file && fs.existsSync(path.join(camDir(c), r.file))); return send(res, h.slice(-Math.min(200, +u.searchParams.get('n') || 48)).map(r => ({ts: r.ts, file: r.file, status: r.status, up: conf.drive.on ? drive.sent(camDir(c)).get(r.file) || '' : null, zones: r.zones || []}))); }
+    if (m[2] === 'photos') { const h = history(c).filter(r => r.file && fs.existsSync(path.join(camDir(c), r.file))); return send(res, h.slice(-Math.min(2000, +u.searchParams.get('n') || 48)).map(r => ({ts: r.ts, file: r.file, status: r.status, up: conf.drive.on ? drive.sent(camDir(c)).get(r.file) || '' : null, zones: r.zones || []}))); }
     if (m[2] === 'trend') {
       const z = u.searchParams.get('zone'), days = Math.min(120, +u.searchParams.get('days') || 7), from = stampOf(new Date(Date.now() - DAY * days)), one = (m, ht) => ({green: m.green_pct, yellow: m.yellow_pct, brown: m.brown_pct, purple: m.purple_pct, low: m.bottom_yellow_pct, mid: m.middle_yellow_pct, top: m.top_yellow_pct, ht: ht ?? null});
       const all = history(c).filter(r => r.status === 'ok'), rows = all.filter(r => r.ts >= from).flatMap(r => z === 'all' ? (r.all && !r.all.no_plant && !r.all.pink ? [{ts: r.ts, ...one(r.all)}] : []) : (r.zones || []).filter(q => q.id === z && !q.m.no_plant && !q.m.pink).map(q => ({ts: r.ts, ...one(q.m, q.ht)})));

@@ -116,7 +116,7 @@
     ['POST', /^\/api\/cameras\/([\w-]+)\/timelapse$/, () => { throw new Nope(`${DEMO}, timelapses can’t be made. GrowDouble makes them from your saved photos.`); }],
     ['GET', /^\/api\/cameras\/([\w-]+)\/status$/, () => { const now = Date.now(), ts = stamp(new Date(latest(now))); return {photo: ts, last: {ts, status: 'ok', note: ''}, next: nextSlot(now), ready: true, drive: {state: 'off', done: 0}}; }],
     ['GET', /^\/api\/cameras\/([\w-]+)\/photos$/, (b, u, m) => {
-      const c = S.CAMS.find(c => c.id === m[1]); if (!c) return []; const now = Date.now(), n = Math.min(200, +u.searchParams.get('n') || 48);
+      const c = S.CAMS.find(c => c.id === m[1]); if (!c) return []; const now = Date.now(), n = Math.min(2000, +u.searchParams.get('n') || 48);
       return S.slots(now, S.SINCE * DAY).slice(-n).map(at => { const s = S.shot(c, at, now); return {ts: s.ts, file: s.file, status: 'ok', up: null, zones: s.zones}; });
     }],
     ['GET', /^\/api\/cameras\/([\w-]+)\/trend$/, (b, u, m) => {

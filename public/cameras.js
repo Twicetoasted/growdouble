@@ -90,7 +90,7 @@ const metaLine = () => { $('meta').innerHTML = at ? `Showing ${nice(at.ts)}${at.
 function paint() {
   $('tabs').innerHTML = S.cams.map(c => `<button data-cam="${c.id}" aria-pressed="${cam === c}">${esc(c.name)}</button>`).join('') + `<button data-cam="new" aria-pressed="${!cam}">Add camera</button>`;
   $('photoPart').hidden = $('boxPart').hidden = $('colorPart').hidden = !cam; if (!cam) return;
-  draw(); tip(); $('map').setAttribute('aria-pressed', map); $('map').disabled = !img; $('delPhoto').disabled = !at || !!mode;
+  draw(); tip(); $('map').setAttribute('aria-pressed', map); $('map').disabled = !img; $('full').disabled = !img || !!mode; $('delPhoto').disabled = !at || !!mode;
   metaLine(); colorPick();
   $('strip').innerHTML = [...photos].reverse().map(p => `<button data-p="${p.file}" aria-pressed="${p === at}"><img loading="lazy" alt="" src="/api/photo/${cam.id}/${p.file.replace('.jpg', '_t.jpg')}">${esc(nice(p.ts))}</button>`).join('');
   $('boxes').innerHTML = cam.zones.map(z => { const r = at && (at.zones || []).find(q => q.id === z.id), m = r && r.m; return `<button class="line" data-z="${z.id}" aria-pressed="${z.id === sel}"><b>${esc(title(z))}</b><span>${esc(cupName(z))}${z.n ? (z.marks || []).length > 1 ? r && r.ht != null ? ` · ${r.ht} in tall` : r && r.cut ? ' · height out of range' : ' · height marks set' : ' · no height marks' : ''}${m ? m.no_plant ? ' · no leaves found' : ` · ${Math.round(m.green_pct)}% green, ${Math.round(m.yellow_pct)}% yellow` : ''}</span></button>`; }).join('');
@@ -160,6 +160,19 @@ function colorDraw() {
   $('cTable').hidden = !rows.length; $('cTable').lastElementChild.innerHTML = `<table><thead><tr><th>When</th><th>Green</th><th>Yellow</th><th>Brown</th><th>Purple</th><th>Height</th></tr></thead><tbody>${[...rows].reverse().slice(0, 200).map(r => `<tr><td>${esc(nice(r.ts))}</td>${['green', 'yellow', 'brown', 'purple'].map(q => `<td>${fmt(r[q], '%')}</td>`).join('')}<td>${fmt(r.ht, ' in')}</td></tr>`).join('')}</tbody></table>`;
 }
 GDC.bind($('charts'));
+/* the photo full screen, at full resolution, with tools for a closer look at the leaves */
+const todayIs = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const plantKey = (zid, rec) => { const z = cam.zones.find(q => q.id === zid), r = rec && (rec.zones || []).find(q => q.id === zid); if (r && r.plant && docs['plants/' + r.plant]) return r.plant; const e = z && z.n && Object.entries(docs).find(([k, p]) => k.startsWith('plants/') && p.status === 'active' && p.res === z.res && p.site === z.n); return e ? e[0].slice(7) : null; };
+function viewer() {
+  if (!cam || !at || mode) return; const c = cam;
+  GDP.open({cam: {id: c.id, name: c.name, zones: c.zones}, file: at.file, ts: at.ts, zone: sel, list: photos, more: () => req(`/api/cameras/${c.id}/photos?n=2000`), title: z => title(z),
+    plantOf: (zid, rec) => { const id = plantKey(zid, rec), p = id && docs['plants/' + id]; return p ? {id, name: p.name, purple: /sweet\s*potato|ipomoea|batata|purple/i.test((p.variety || '') + ' ' + (p.name || ''))} : null; },
+    note: async (id, text, photo) => { const k = 'plants/' + id, now = await req('/api/docs'), p = now[k]; if (!p) throw new Error('That plant’s record is no longer here.');
+      const n = {...p, log: [...(p.log || []), {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), k: 'grow', d: todayIs(), text, photo}]};
+      await req('/api/doc?path=' + encodeURIComponent(k), {method: 'PUT', body: n}); docs = {...now, [k]: n}; }});
+}
+$('full').onclick = viewer;
+cv.addEventListener('dblclick', viewer);
 $('cAir').onclick = () => { airOn = !airOn; try { localStorage.setItem('gd-air', airOn ? '1' : '0'); } catch { /* fine */ } airKey = '-'; airLoad(); airBtn(); };
 const airBtn = () => { const a = cam && airFor(chartFor()); $('cAir').hidden = !a; $('cAir').textContent = airOn ? 'Hide climate' : 'Add climate'; $('cAir').setAttribute('aria-pressed', airOn); };
 $('cFor').onchange = () => { const z = $('cFor').value; sel = z === 'all' ? null : z; if (!mode) { draft = null; paint(); } colorLoad(); };

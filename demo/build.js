@@ -71,7 +71,7 @@ async function main() {
     const demo = '<script src="sample.js"></script><script src="fixture.js"></script><script src="demo.js"></script>';
     fs.writeFileSync(path.join(OUT, 'index.html'), page('index.html', R.boot, demo, '<script src="shim.js">', '<script src="tour.js"></script>\n'));
     fs.writeFileSync(path.join(OUT, 'cameras.html'), page('cameras.html', {...R.boot}, demo, '<script src="analyze.js">', '<script src="tour.js"></script>\n'));
-    let cj = fs.readFileSync(path.join(ROOT, 'public', 'cameras.js'), 'utf8'); for (const [a, b] of swaps) cj = cj.split(a).join(b); fs.writeFileSync(path.join(OUT, 'cameras.js'), cj);
+    for (const f of ['cameras.js', 'photos.js']) { let cj = fs.readFileSync(path.join(ROOT, 'public', f), 'utf8'); for (const [a, b] of swaps) cj = cj.split(a).join(b); fs.writeFileSync(path.join(OUT, f), cj); }
     for (const f of ['shim.js', 'charts.js', 'icon.svg']) fs.copyFileSync(path.join(ROOT, 'public', f), path.join(OUT, f));
     fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({...JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'manifest.json'), 'utf8')), name: 'GrowDouble demo', start_url: './', icons: [{src: 'icon.svg', sizes: 'any', type: 'image/svg+xml'}]}, null, 2));
     for (const f of fs.readdirSync(path.join(ROOT, 'public', 'vendor'))) fs.copyFileSync(path.join(ROOT, 'public', 'vendor', f), path.join(OUT, 'vendor', f));

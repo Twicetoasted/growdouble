@@ -1,7 +1,21 @@
 {
  "name": "GrowDouble",
- "version": "2.30",
+ "version": "2.31",
  "history": [
+  {
+   "version": "2.31",
+   "date": "2026-12-24",
+   "changes": [
+    "Photos open full screen at full resolution: Full screen on the camera page (or double-tap the photo), the photo on the Cameras tab, a plant's photo on its page, or See photo on a timeline note",
+    "Pinch, drag and double-tap to zoom into a leaf, or Actual size for one photo pixel to one screen pixel. Swipe or use the arrows for the photo before or after, or pick one from the strip of every photo",
+    "Tap a plant's name to zoom to its box. Boxes shows or hides the boxes, and Color map shows what each part of a leaf was counted as",
+    "True color takes out the grow lights' tint so leaves look as they would in daylight, worked out from the photo or from a white or gray spot you tap. Adjust has brightness and contrast",
+    "Compare shows an earlier photo (the same time yesterday, 3 days or a week earlier, the first photo, or one you pick) under a slider or side by side, zoomed together",
+    "Leaf check gives the box's green, yellow, brown and purple, where the yellow is, the height, the change since the compared photo, what is worth checking, and what to look for when you zoom in",
+    "Note saves what you see on the plant's timeline, with a link back to the photo",
+    "Turned sideways, or on a computer, the tools sit beside the photo"
+   ]
+  },
   {
    "version": "2.30",
    "date": "2026-12-24",
