@@ -72,7 +72,7 @@ public class GlanceWidget extends AppWidgetProvider {
       if (code != 200) throw new Exception("GrowDouble answered " + code + ". Update it to 2.27 or later.");
       InputStream in = h.getInputStream(); ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) b.write(buf, 0, n); in.close();
       return new JSONObject(b.toString("UTF-8"));
-    } catch (java.io.IOException e) { throw new Exception("Can’t reach GrowDouble. This phone needs to be on your home Wi-Fi."); }
+    } catch (java.io.IOException e) { throw new Exception("Can’t reach GrowDouble. Be on your home Wi-Fi, or set up access from away."); }
     finally { h.disconnect(); }
   }
 

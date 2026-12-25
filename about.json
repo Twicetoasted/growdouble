@@ -1,7 +1,18 @@
 {
  "name": "GrowDouble",
- "version": "2.40",
+ "version": "2.41",
  "history": [
+  {
+   "version": "2.41",
+   "date": "2026-12-24",
+   "changes": [
+    "Open GrowDouble away from home through a tunnel app on the phone that runs it, such as Tailscale Funnel. Turn it on in Cameras, Settings; the tunnel sends to port 8792, which opens only inside that phone",
+    "Everything through the tunnel always needs the passcode and never counts as the phone itself: backups, Wi-Fi access, access from away and moving stay on the phone",
+    "Give it the tunnel's name and GrowDouble answers only to that name, and ntfy notifications open it there",
+    "GD View 1.4 takes a tunnel's name, like growdouble.tail1234.ts.net, and opens it with https",
+    "New guide: Open GrowDouble away from home (docs/away-from-home.md), with Tailscale Funnel steps"
+   ]
+  },
   {
    "version": "2.40",
    "date": "2026-12-24",

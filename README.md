@@ -27,6 +27,7 @@ No account, no subscription, no cloud.
 - **The Android app.** Download the APK from the [latest release](https://github.com/Twicetoasted/growdouble/releases/latest) and open it on the phone. It runs GrowDouble on its own, with no Termux: cameras, timelapses, Bluetooth hygrometers and Google Drive copies. See [The Android app](docs/android.md).
 - **Termux.** Another way to run it on a spare phone, from a terminal.
 - **Other Android phones at home.** **GD View** (`gd-view-*.apk` on the release page) opens GrowDouble full screen from its own icon, and finds the phone running it by itself. See [GD View](view/README.md). Follow [Set it up](#set-it-up) below.
+- **Away from home.** A tunnel app on the phone that runs GrowDouble, such as Tailscale Funnel, gives it a private `https://` address that always asks for your passcode. See [Open GrowDouble away from home](docs/away-from-home.md).
 
 ## What you need
 

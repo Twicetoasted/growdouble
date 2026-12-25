@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
   private SharedPreferences prefs;
   private FrameLayout root;
   private WebView web;
-  static final String VERSION = "1.3";
+  static final String VERSION = "1.4";
   private long backAt;
   private ScrollView finderBox;
   private TextView status;
@@ -131,15 +131,19 @@ public class MainActivity extends Activity {
   private void say(String s) { status.setText(s); }
   private void show(boolean page) { finderBox.setVisibility(page ? View.GONE : View.VISIBLE); web.setVisibility(page ? View.VISIBLE : View.INVISIBLE); }
 
-  /** "192.168.1.20", "192.168.1.20:8791" or a full http address, as http://host:port */
+  /** "192.168.1.20", "192.168.1.20:8791", a tunnel's name ("growdouble.tail1234.ts.net") or a full address, as scheme://host:port.
+      A number address is the phone on the Wi-Fi (http, port 8791); a name is a tunnel from away (https, port 443). */
   static String tidy(String s) {
     s = s.trim(); if (s.isEmpty()) return null;
-    if (!s.contains("://")) s = "http://" + s;
+    if (!s.contains("://")) s = (s.matches("^\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?(/.*)?$") ? "http://" : "https://") + s;
     try {
       URL u = new URL(s); if (!"http".equals(u.getProtocol()) && !"https".equals(u.getProtocol()) || u.getHost().isEmpty()) return null;
-      return u.getProtocol() + "://" + u.getHost() + ":" + (u.getPort() > 0 ? u.getPort() : PORTS[0]);
+      boolean tls = "https".equals(u.getProtocol());
+      int port = u.getPort() > 0 ? u.getPort() : tls ? 443 : u.getHost().matches("^[\\d.]+$") ? PORTS[0] : 80;
+      return u.getProtocol() + "://" + u.getHost().toLowerCase() + ":" + port;
     } catch (Exception e) { return null; }
   }
+  static int portOf(Uri u) { return u.getPort() > 0 ? u.getPort() : "https".equals(u.getScheme()) ? 443 : 80; }
 
   /* ───────── finding GrowDouble ───────── */
   /** Whether GrowDouble answers at this address. It asks for a passcode when it is reached from another device, and that counts too. */
@@ -199,7 +203,7 @@ public class MainActivity extends Activity {
   }
 
   /* ───────── the page ───────── */
-  private boolean ours(Uri u) { return home != null && (u.getScheme() + "://" + u.getHost() + ":" + (u.getPort() > 0 ? u.getPort() : 80)).equals(home); }
+  private boolean ours(Uri u) { return home != null && u.getHost() != null && (u.getScheme() + "://" + u.getHost().toLowerCase() + ":" + portOf(u)).equals(home); }
   private class Client extends WebViewClient {
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl(); if (ours(u)) return false;

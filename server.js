@@ -38,7 +38,14 @@ const tell = (p, v) => { const s = `data: ${JSON.stringify({p, v: v === undefine
 const saveDocs = () => writeJson(F.docs, docs);
 const setDoc = (p, v, quiet) => { if (v == null) delete docs[p]; else { if (JSON.stringify(docs[p]) === JSON.stringify(v)) return; docs[p] = v; } if (!quiet) saveDocs(); tell(p, v); };
 
-const conf = Object.assign({interval: 60, keepDays: 60, lan: false, pass: null, drive: {on: false, remote: ''}}, readJson(F.conf, {}));
+const conf = Object.assign({interval: 60, keepDays: 60, lan: false, pass: null, drive: {on: false, remote: ''}, tunnel: {on: false, host: ''}}, readJson(F.conf, {}));
+/* away from home: a tunnel app on this phone (Tailscale Funnel, Cloudflare Tunnel and the like) forwards to its own port, open to this
+   phone only. Everything that comes in on that port came from the internet, whatever address it shows, so it always needs the passcode
+   and is never treated as the phone itself. */
+/* the app uses 8791 and 8792; the Termux version (8790) takes 8793, so both can still run on one phone */
+const TUNNEL_PORT = +process.env.GROWDOUBLE_TUNNEL_PORT || (PORT === 8790 ? 8793 : PORT + 1);
+const tunnelOn = () => !!(conf.tunnel && conf.tunnel.on && conf.pass);
+const cleanHost = h => String(h || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '');
 const saveConf = () => writeJson(F.conf, conf);
 
 /* the garden: which grow areas there are, and every growing system in them with its number of sites */
@@ -306,13 +313,18 @@ function sendLapse(req, res, f, save) {
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml'};
 const PAGES = {'/': 'index.html', '/cameras': 'cameras.html', '/shim.js': 'shim.js', '/cameras.js': 'cameras.js', '/charts.js': 'charts.js', '/photos.js': 'photos.js', '/flora3d.js': 'flora3d.js', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg', '/about.json': '../about.json', '/vendor/three.min.js': 'vendor/three.min.js', '/vendor/OrbitControls.js': 'vendor/OrbitControls.js', '/vendor/archivo.woff2': 'vendor/archivo.woff2', '/vendor/monoton.woff2': 'vendor/monoton.woff2'};
 const local = a => /^(::1|127\.|::ffff:127\.)/.test(a || '');
+/* the phone itself: its own address, and not through the tunnel */
+const onPhone = req => !req.tunnel && local(req.socket.remoteAddress);
 const hash = (p, salt) => crypto.scryptSync(p, salt, 32).toString('hex');
 const good = new Set(); let misses = [];
 function allowed(req) {
-  const host = String(req.headers.host || '').replace(/:\d+$/, '');
-  if (local(req.socket.remoteAddress)) return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? 1 : 0;
-  if (!conf.lan || !conf.pass) return 0;
-  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(host)) return 0; /* only the phone's own number, so other websites can't reach in */
+  const host = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+  if (req.tunnel) { if (!tunnelOn()) return 0; if (conf.tunnel.host && host !== conf.tunnel.host && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)) return 0; }
+  else {
+    if (local(req.socket.remoteAddress)) return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? 1 : 0;
+    if (!conf.lan || !conf.pass) return 0;
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(host)) return 0; /* only the phone's own number, so other websites can't reach in */
+  }
   const a = req.headers.authorization || ''; if (!a.startsWith('Basic ')) return -1;
   const k = crypto.createHash('sha256').update(a + conf.pass.salt).digest('hex'); if (good.has(k)) return 1;
   misses = misses.filter(t => t > Date.now() - 6e5); if (misses.length >= 20) return -1;
@@ -405,7 +417,7 @@ const lightsOf = key => { try { const I = require('./lib/alerts.js').spaceInfo(g
 const ntfyState = () => { const sensors = pick('sensor'); return {garden, plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), cams: cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})),
     sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), week: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 7)])), listen: docs['listen/app'] || null}; };
 const ntfy = require('./lib/notify.js')({
-  conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, power: () => docs['settings/power'] || null, lightsOf, lan: () => !!(conf.lan && conf.pass), debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
+  conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, power: () => docs['settings/power'] || null, lightsOf, lan: () => !!(conf.lan && conf.pass), away: () => tunnelOn() && conf.tunnel.host ? conf.tunnel.host : '', debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
   state: ntfyState
 });
 const ntfyOut = () => { const c = ntfy.cfg(); return {...c, token: undefined, hasToken: !!c.token, log: ntfy.log(), lan: !!(conf.lan && conf.pass)}; };
@@ -507,11 +519,11 @@ async function api(req, res, u, me) {
       saveConf(); setDoc('sensor/' + id, sensorDoc(id)); return send(res, {ok: 1});
     }
   }
-  if (p === '/api/restore' && req.method === 'POST') { if (!local(req.socket.remoteAddress)) throw new Bad('Bring in a backup on the phone that runs GrowDouble.', 403); return send(res, restore(await body(req, 2e7))); }
+  if (p === '/api/restore' && req.method === 'POST') { if (!onPhone(req)) throw new Bad('Bring in a backup on the phone that runs GrowDouble.', 403); return send(res, restore(await body(req, 2e7))); }
   if (p === '/api/setup' && !write) {
     let nets = {}; try { nets = os.networkInterfaces(); } catch { /* some phones don't allow it */ }
     const ips = Object.values(nets).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
-    return send(res, {cams: cams.map(brief), interval: conf.interval, keepDays: conf.keepDays, lan: conf.lan, hasPass: !!conf.pass, drive: {...drive.found, on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER}, onPhone: local(req.socket.remoteAddress), links: ips.map(i => `http://${i}:${PORT}`), next, version: VERSION, host: HOST, sites: SITES, places: PLACES, words: WORDS, homes: HOMES});
+    return send(res, {cams: cams.map(brief), interval: conf.interval, keepDays: conf.keepDays, lan: conf.lan, hasPass: !!conf.pass, tunnel: {on: !!conf.tunnel.on, host: conf.tunnel.host, port: TUNNEL_PORT, open: tunnelOn()}, drive: {...drive.found, on: conf.drive.on, remote: conf.drive.remote, folder: conf.drive.folder || drive.FOLDER}, onPhone: onPhone(req), links: ips.map(i => `http://${i}:${PORT}`), next, version: VERSION, host: HOST, sites: SITES, places: PLACES, words: WORDS, homes: HOMES});
   }
   if (p === '/api/settings' && req.method === 'POST') {
     const b = await body(req);
@@ -522,8 +534,15 @@ async function api(req, res, u, me) {
       else conf.drive = {...conf.drive, on: false};
       saveConf(); cams.forEach(publish); pushAll();
     }
+    if (b.tunnel) {
+      if (!onPhone(req)) throw new Bad('Change access from away on the phone that runs GrowDouble.', 403);
+      const on = !!b.tunnel.on, h = 'host' in b.tunnel ? cleanHost(b.tunnel.host) : conf.tunnel.host;
+      if (h && !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(h)) throw new Bad('That address doesn’t look right. Use the name only, like growdouble.tail1234.ts.net.');
+      if (on && !conf.pass) throw new Bad('Choose a passcode first.');
+      const was = tunnelOn(); conf.tunnel = {on, host: h}; saveConf(); send(res, {ok: 1}); if (was !== tunnelOn()) setTimeout(relisten, 300); return;
+    }
     if ('lan' in b || b.passcode) {
-      if (!local(req.socket.remoteAddress)) throw new Bad('Change Wi-Fi access on the phone that runs GrowDouble.', 403);
+      if (!onPhone(req)) throw new Bad('Change Wi-Fi access on the phone that runs GrowDouble.', 403);
       if (b.passcode) { if (String(b.passcode).length < 8) throw new Bad('Use a passcode of at least 8 characters.'); const salt = crypto.randomBytes(16).toString('hex'); conf.pass = {salt, hash: hash(String(b.passcode), salt)}; good.clear(); }
       if (b.lan && !conf.pass) throw new Bad('Choose a passcode first.');
       const was = conf.lan; conf.lan = !!b.lan; saveConf(); plan(); send(res, {ok: 1}); if (was !== conf.lan) setTimeout(relisten, 300); return;
@@ -532,7 +551,7 @@ async function api(req, res, u, me) {
   }
   /* moving to the Android app: see lib/move.js. Only from this phone itself. */
   if (p.startsWith('/api/move/')) {
-    if (!local(req.socket.remoteAddress)) throw new Bad('Moving only works on the phone itself.', 403);
+    if (!onPhone(req)) throw new Bad('Moving only works on the phone itself.', 403);
     const APPS = 'http://127.0.0.1:8791';
     if (p === '/api/move/offer' && req.method === 'POST') {
       if (HOST === 'apk') throw new Bad('This is already the Android app’s own copy.');
@@ -607,7 +626,7 @@ const handler = (req, res) => {
   if (u.pathname.startsWith('/api/')) return void api(req, res, u).catch(e => { if (!(e instanceof Bad)) log('Problem:', e.stack); if (!res.headersSent) send(res, {error: e instanceof Bad ? e.message : 'Something went wrong. ' + (HOST === 'apk' ? 'Open the app’s log for details.' : 'The window GrowDouble runs in has the details.')}, e.code > 99 && e.code < 600 ? e.code : 500); });
   if (u.pathname === '/analyze.js' || u.pathname === '/garden.js' || u.pathname === '/climate.js' || u.pathname === '/alerts.js' || u.pathname === '/power.js') return sendFile(res, path.join(HERE, 'lib', u.pathname.slice(1)), 'no-cache');
   const f = PAGES[u.pathname]; if (!f) { res.writeHead(404); return res.end('Not found'); }
-  const boot = () => JSON.stringify({garden, layout: docs['settings/layout'] || {}, fresh: !docs['settings/garden'], host: HOST, onPhone: local(req.socket.remoteAddress)}).replace(/</g, '\\u003c');
+  const boot = () => JSON.stringify({garden, layout: docs['settings/layout'] || {}, fresh: !docs['settings/garden'], host: HOST, onPhone: onPhone(req), away: !!req.tunnel}).replace(/</g, '\\u003c');
   if (f.endsWith('.html')) return fs.readFile(path.join(HERE, 'public', f), 'utf8', (e, s) => { if (e) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, {'content-type': TYPES['.html'], 'cache-control': 'no-cache'}); res.end(s.replaceAll('{{version}}', VERSION).replace('{{boot}}', boot)); });
   sendFile(res, path.join(HERE, 'public', f), f.startsWith('vendor/') ? 'max-age=86400' : 'no-cache');
 };
@@ -631,14 +650,20 @@ function proxy(req, sock, head) {
   const stop = () => { up.destroy(); sock.destroy(); };
   up.on('error', e => { log('Couldn’t reach', m[1] + ':', e.code || e.message); stop(); }); sock.on('error', stop); up.setTimeout(120000, stop);
 }
-let server;
+let server, tunnel = null;
 function listen(first) {
+  /* the tunnel's own port, open to this phone only; every request on it is marked as coming from away */
+  if (tunnelOn()) {
+    tunnel = http.createServer((req, res) => { req.tunnel = true; handler(req, res); });
+    tunnel.on('error', e => { log('The port for access from away (' + TUNNEL_PORT + ') couldn’t open:', e.code || e.message); tunnel = null; });
+    tunnel.listen(TUNNEL_PORT, '127.0.0.1');
+  }
   server = http.createServer(handler);
   server.on('connect', proxy);
   server.on('error', e => { if (e.code === 'EADDRINUSE') { console.error(`\nSomething is already using number ${PORT}. If GrowDouble is already running, just open http://localhost:${PORT}\nOtherwise start it with another number:  PORT=8791 bash start.sh\n`); process.exit(3); } throw e; });
   server.listen(PORT, conf.lan && conf.pass ? '0.0.0.0' : '127.0.0.1', () => { if (first) console.log(`\n  GrowDouble is running.\n  On this phone, open  http://localhost:${PORT}\n  Leave this window running. Press Ctrl+C to stop.\n`); });
 }
-function relisten() { for (const r of streams) r.end(); streams.clear(); server.close(() => listen(false)); server.closeAllConnections(); }
+function relisten() { for (const r of streams) r.end(); streams.clear(); if (tunnel) { tunnel.close(); tunnel.closeAllConnections(); tunnel = null; } server.close(() => listen(false)); server.closeAllConnections(); }
 
 for (const k of Object.keys(docs)) if (k.startsWith('cams/')) delete docs[k];
 /* a garden written by hand or by another tool is tidied once, so every screen gets the same one */

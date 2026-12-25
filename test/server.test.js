@@ -26,3 +26,26 @@ test('a backup can be brought back', async () => {
   const b = (await call('/api/backup')).body, r = await call('/api/restore', 'POST', b); assert.strictEqual(r.status, 200); assert.strictEqual(r.body.plants, 1); assert.strictEqual(r.body.left, 0);
   assert.strictEqual((await call('/api/restore', 'POST', {nonsense: 1})).status, 400);
 });
+test('access from away: the tunnel port always needs the passcode and never counts as the phone itself', async () => {
+  const T = PORT + 1, code = 'long-garden-passcode', A = 'Basic ' + Buffer.from('any:' + code).toString('base64');
+  const via = (p, {method = 'GET', auth, host, body} = {}) => new Promise((ok, no) => {
+    const r = http.request({host: '127.0.0.1', port: T, path: p, method, headers: {...(auth ? {authorization: auth} : {}), ...(host ? {host} : {}), ...(body ? H : {})}}, s => { const c = []; s.on('data', d => c.push(d)); s.on('end', () => { let j = null; try { j = JSON.parse(Buffer.concat(c)); } catch { /* not JSON */ } ok({status: s.statusCode, body: j}); }); });
+    r.on('error', no); r.end(body ? JSON.stringify(body) : undefined); });
+  const wait = () => new Promise(r => setTimeout(r, 900));
+  assert.strictEqual((await call('/api/settings', 'POST', {tunnel: {on: true}})).status, 400, 'needs a passcode first');
+  assert.strictEqual((await call('/api/settings', 'POST', {passcode: code, lan: false})).status, 200);
+  assert.strictEqual((await call('/api/settings', 'POST', {tunnel: {on: true, host: 'https://GrowDouble.tail1234.ts.net/'}})).status, 200); await wait();
+  const set = (await call('/api/setup')).body.tunnel; assert.deepStrictEqual([set.on, set.host, set.open, set.port], [true, 'growdouble.tail1234.ts.net', true, T]);
+  const name = 'growdouble.tail1234.ts.net';
+  assert.strictEqual((await via('/api/docs', {host: name})).status, 401, 'no passcode');
+  assert.strictEqual((await via('/api/docs', {host: name, auth: 'Basic ' + Buffer.from('any:wrong-passcode').toString('base64')})).status, 401, 'wrong passcode');
+  assert.strictEqual((await via('/api/docs', {host: name, auth: A})).status, 200);
+  assert.strictEqual((await via('/api/docs', {host: '127.0.0.1:' + T, auth: A})).status, 200, 'a proxy that rewrites the name');
+  assert.strictEqual((await via('/api/docs', {host: 'example.com', auth: A})).status, 403, 'another name');
+  assert.strictEqual((await via('/api/setup', {host: name, auth: A})).body.onPhone, false);
+  assert.strictEqual((await via('/api/settings', {method: 'POST', host: name, auth: A, body: {lan: true}})).status, 403);
+  assert.strictEqual((await via('/api/settings', {method: 'POST', host: name, auth: A, body: {tunnel: {on: false}}})).status, 403);
+  assert.strictEqual((await via('/api/restore', {method: 'POST', host: name, auth: A, body: {}})).status, 403);
+  assert.strictEqual((await call('/api/settings', 'POST', {tunnel: {on: false}})).status, 200); await wait();
+  await assert.rejects(via('/api/docs', {host: name, auth: A}), 'the port closes when it is turned off');
+});

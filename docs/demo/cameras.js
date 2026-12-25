@@ -27,8 +27,15 @@ function forms() {
   const pl = $('camForm').elements.place, keep = pl.value; pl.innerHTML = '<option value="">Work it out from its boxes or name</option>' + Object.entries(S.places).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join(''); pl.value = keep;
   setup = (docs['settings/guide'] || {}).on;
   $('camErr').innerHTML = '';
-  const a = $('appForm').elements; a.interval.value = S.interval; a.keepDays.value = S.keepDays; a.lan.checked = S.lan; a.passcode.value = ''; a.passcode.placeholder = S.hasPass ? 'Saved. Leave blank to keep it.' : ''; $('wifi').hidden = !S.onPhone; $('codeRow').hidden = !S.lan;
+  const a = $('appForm').elements; a.interval.value = S.interval; a.keepDays.value = S.keepDays; a.lan.checked = S.lan; a.passcode.value = ''; a.passcode.placeholder = S.hasPass ? 'Saved. Leave blank to keep it.' : ''; $('wifi').hidden = !S.onPhone; $('codeRow').hidden = !S.lan && !(S.tunnel || {}).on;
+  /* away from home: a tunnel app (such as Tailscale Funnel) on this phone points at its own port; everything through it needs the passcode */
+  $('away').hidden = !S.onPhone; a.away.checked = (S.tunnel || {}).on; a.awayHost.value = (S.tunnel || {}).host || ''; awayShow();
   $('links').innerHTML = S.lan ? `<p>On another device, open ${S.links.map(l => `<b>${esc(l)}</b>`).join(' or ')}. Type anything as the user name.</p>` : '';
+  if ((S.tunnel || {}).open && (S.tunnel || {}).host) $('links').innerHTML += `<p>From anywhere, open <b>https://${esc((S.tunnel || {}).host)}</b> (in GD View: Setup, then Switch phones). Type anything as the user name.</p>`;
+}
+function awayShow() {
+  const f = $('appForm').elements, on = f.away.checked; $('awayRow').hidden = !on;
+  $('awayNote').innerHTML = `In the tunnel app, send it to <b>http://127.0.0.1:${(S.tunnel || {}).port}</b>. That port opens only on this phone, and anything that comes through it always needs the passcode. Backups, Wi-Fi access and moving can’t be changed from away.`;
 }
 /* the camera page, or its Settings page. The address and login are fetched only for Settings, and cleared on the way out. */
 async function face() {
@@ -246,7 +253,7 @@ document.addEventListener('click', guard(async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.cam) { draft = null; return load(d.cam); } if (d.p) return openPhoto(photos.find(p => p.file === d.p)); if (d.z) { if (mode) return; draft = null; sel = d.z; paint(); return colorLoad(); } if (d.d) { days = +d.d; return colorLoad(); } if (d.a) return DO[d.a](b);
 }));
-document.addEventListener('change', e => { if (e.target.id === 'dRes') { draft.res = e.target.value; draft.n = 1; boxPanel(); } if (e.target.name === 'lan') $('codeRow').hidden = !e.target.checked; });
+document.addEventListener('change', e => { if (e.target.id === 'dRes') { draft.res = e.target.value; draft.n = 1; boxPanel(); } if (e.target.name === 'away') { awayShow(); $('codeRow').hidden = !e.target.checked && !$('appForm').elements.lan.checked; } if (e.target.name === 'lan') $('codeRow').hidden = !e.target.checked && !$('appForm').elements.away.checked; });
 $('map').onclick = () => { map = !map; paint(); };
 $('addBox').onclick = () => { if (!Object.keys(S.places).length) return toast('Add a grow area with a growing system first, in Setup.'); const r = cam.zones[0] ? cam.zones[0].res : Object.keys(S.places).find(k => k === cam.place) || Object.keys(S.places)[0], used = new Set(cam.zones.map(z => z.res + z.n)), n = [...Array(S.sites[r])].map((_, i) => i + 1).find(i => !used.has(r + i) && plantIn(r, i)); draft = {res: r, n: n || 1}; sel = null; paint(); $('box').scrollIntoView({block: 'nearest'}); };
 const shoot = guard(async () => {
@@ -269,7 +276,7 @@ $('delPhoto').onclick = guard(async e => {
 });
 $('lapseForm').onsubmit = guard(async e => { e.preventDefault(); const f = e.target.elements, b = {}; for (const k of ['range', 'pick', 'show', 'fmt', 'fps']) b[k] = f[k].value; $('lapseGo').disabled = true; playing = null; try { await post(`/api/cameras/${cam.id}/timelapse`, b); } finally { await lapseLoad(true); } });
 $('delCam').onclick = guard(async e => { const b = e.target; if (b.textContent !== 'Yes, remove it') { b.textContent = 'Yes, remove it'; toast('Its photos stay on this phone.'); return; } await req('/api/cameras/' + cam.id, {method: 'DELETE'}); location.hash = ''; await load(); });
-$('appForm').onsubmit = guard(async e => { e.preventDefault(); const f = e.target.elements, b = {interval: +f.interval.value, keepDays: +f.keepDays.value}; if (S.onPhone) { b.lan = f.lan.checked; if (f.passcode.value) b.passcode = f.passcode.value; } await post('/api/settings', b); await new Promise(r => setTimeout(r, 800)); S = await req('/api/setup'); cam = cam && S.cams.find(c => c.id === cam.id) || null; forms(); paint(); driveBox(); await status(); toast('Settings saved.'); });
+$('appForm').onsubmit = guard(async e => { e.preventDefault(); const f = e.target.elements, b = {interval: +f.interval.value, keepDays: +f.keepDays.value}; if (S.onPhone) { b.lan = f.lan.checked; if (f.passcode.value) b.passcode = f.passcode.value; } await post('/api/settings', b); if (S.onPhone && (f.away.checked !== (S.tunnel || {}).on || f.awayHost.value.trim() !== ((S.tunnel || {}).host || ''))) await post('/api/settings', {tunnel: {on: f.away.checked, host: f.awayHost.value}}); await new Promise(r => setTimeout(r, 800)); S = await req('/api/setup'); cam = cam && S.cams.find(c => c.id === cam.id) || null; forms(); paint(); driveBox(); await status(); toast('Settings saved.'); });
 $('backup').onclick = () => { GDDEMO.backup(); };
 new ResizeObserver(() => { if (S && cam) { draw(); if (T && view === 'main') colorDraw(); } }).observe($('shot'));
 load().catch(e => { $('none').textContent = e.message; toast(e.message); });

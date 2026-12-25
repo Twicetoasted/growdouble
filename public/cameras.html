@@ -84,6 +84,9 @@ input,select{display:block;width:100%;min-height:44px;padding:0 10px;font-size:1
   <section><h2>App settings</h2><form id="appForm"><div class="two"><label>Photo every (minutes)<input name="interval" type="number" min="5" max="1440"></label><label>Keep every photo for (days)<input name="keepDays" type="number" min="7" max="3650"></label></div>
    <p class="s">After that, one photo a day is kept. All readings are kept.</p>
    <div id="wifi"><label class="c"><input type="checkbox" name="lan">Open GrowDouble from other devices on my Wi-Fi</label><label id="codeRow">Passcode, 8 characters or more<input name="passcode" type="password" autocomplete="new-password"></label><p class="s">Don’t reuse a password. Home Wi-Fi traffic to this app is not encrypted.</p></div>
+   <div id="away"><label class="c"><input type="checkbox" name="away">Open GrowDouble from away, through a tunnel app on this phone</label>
+    <div id="awayRow"><label>Its web address, name only (like growdouble.tail1234.ts.net)<input name="awayHost" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></label>
+    <p class="s" id="awayNote"></p></div></div>
    <div id="links"></div><div class="row"><button class="go">Save settings</button><button type="button" id="backup">Download my records</button></div></form></section>
   <section id="drivePart"><h2>Google Drive</h2><div id="driveBox"></div></section>
  </div>
