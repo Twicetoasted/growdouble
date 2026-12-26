@@ -353,7 +353,9 @@ function edit(c, b) {
   }
   if ('user' in b) c.user = String(b.user).trim();
   if (b.pass) c.pass = String(b.pass);
+  const lit0 = c.on && c.off ? {on: c.on, off: c.off} : null;
   if ('on' in b) c.on = time(b.on); if ('off' in b) c.off = time(b.off);
+  if (lit0 && c.id && c.on && c.off) try { track.lights(c, lit0, {on: c.on, off: c.off}, camSpaces(c), Date.now()); } catch (e) { log('Couldn’t note the light change:', e.message); }
   if ('auto' in b) c.auto = !!b.auto;
   if ('place' in b) c.place = SITES[b.place] ? b.place : '';
   if ('zones' in b) {
@@ -416,17 +418,28 @@ const pick = pre => Object.fromEntries(Object.entries(docs).filter(([k]) => k.st
 const lightsOf = key => { try { const I = require('./lib/alerts.js').spaceInfo(garden, Object.values(pick('plants')).filter(p => p.status === 'active'), cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})), key); return I && I.lights; } catch { return null; } };
 const ntfyState = () => { const sensors = pick('sensor'); return {garden, plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), cams: cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})),
     sensors, pts: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 1)])), week: Object.fromEntries(Object.keys(sensors).map(id => [id, climate(id, 7)])), listen: docs['listen/app'] || null}; };
+/* the Care tab's memory (lib/track.js): when problems started, back-in-range times, pending marks, setting changes */
+const Alerts = require('./lib/alerts.js'), track = require('./lib/track.js')({get: p => docs[p], set: (p, v) => setDoc(p, v)});
+/* the readings behind the checks, shared for a minute so the tracker and the notifications don't both read a week of files */
+let stateMemo = null;
+const checkState = () => { const now = Date.now(); if (!stateMemo || now - stateMemo.at > 60e3) stateMemo = {at: now, v: ntfyState()}; return stateMemo.v; };
+/* the places a camera watches, as the climate keys name them */
+const camSpaces = c => { const ids = new Set((c.zones || []).map(z => z.res)); if (c.place) ids.add(c.place); const sys = Garden.systems(garden);
+  return Garden.spaces(garden).filter(sp => sys.some(r => ids.has(r.id) && r.unit === sp.area.id && (sp.lvl === null || r.lvl === sp.lvl))).map(sp => sp.key); };
 const ntfy = require('./lib/notify.js')({
   conf, saveConf, file: path.join(DATA, 'notify.json'), readJson, writeJson, port: PORT, power: () => docs['settings/power'] || null, lightsOf, lan: () => !!(conf.lan && conf.pass), away: () => tunnelOn() && conf.tunnel.host ? conf.tunnel.host : '', debounce: process.env.GROWDOUBLE_NTFY_DEBOUNCE ? +process.env.GROWDOUBLE_NTFY_DEBOUNCE : undefined,
-  state: ntfyState
+  state: checkState, hold: a => track.hold(a), onSent: (keys, at) => track.sent(keys, at)
 });
+function careCheck() { try { const now = Date.now(); track.tick(Alerts.list({...checkState(), now}), now, k => ntfy.sentOf(k)); } catch (e) { log('Checking the garden for the Care tab failed:', e.message); } }
+setInterval(careCheck, 5 * 6e4).unref(); setTimeout(careCheck, +process.env.GROWDOUBLE_CARE_FIRST || 50e3).unref();
 const ntfyOut = () => { const c = ntfy.cfg(); return {...c, token: undefined, hasToken: !!c.token, log: ntfy.log(), lan: !!(conf.lan && conf.pass)}; };
 
 /* take in a changed garden. Plants and camera boxes refer to its systems, so nothing with plants in it can disappear. */
 function setGarden(raw) {
   const g = Garden.normalize(raw), l = Object.fromEntries(Garden.systems(g).map(s => [s.id, s]));
   for (const [k, p] of Object.entries(docs)) { if (!k.startsWith('plants/') || p.status !== 'active' || !SITES[p.res] || p.site > SITES[p.res]) continue; const s = l[p.res]; if (!s || p.site > s.sites.length) throw new Bad(`${p.name} is growing in ${PLACES[p.res]}, ${WORDS[p.res]} ${p.site}. Move or finish it first.`); }
-  setDoc('settings/garden', g); regarden(); let cut = false;
+  const before = garden; setDoc('settings/garden', g); regarden(); let cut = false;
+  try { track.garden(before, garden, Date.now()); } catch (e) { log('Couldn’t note the setting change:', e.message); }
   for (const c of cams) { const n = c.zones.filter(z => SITES[z.res] && z.n <= SITES[z.res]); if (n.length !== c.zones.length) { c.zones = n; cut = true; } if (c.place && !SITES[c.place]) { c.place = ''; cut = true; } }
   for (const k of Object.keys(docs)) if (k.startsWith('suggest/') && docs[k].res && !(docs[k].n <= SITES[docs[k].res])) setDoc(k, null, true);
   if (cut) { try { fs.copyFileSync(F.cams, path.join(DATA, 'backups', `cameras-before-${stampOf(new Date()).replace(/:/g, '')}.json`)); } catch { /* no cameras saved yet */ } saveCams(); } refresh(); cams.forEach(publish); saveDocs(); return g;
@@ -459,6 +472,12 @@ async function api(req, res, u, me) {
     const was = docs[k]; setDoc(k, v); if (moved && (!was || was.res !== v.res || was.site !== v.site || was.status !== v.status)) { refresh(); saveDocs(); } return send(res, {ok: 1});
   }
   if (p === '/api/garden' && req.method === 'POST') return send(res, setGarden(await body(req)));
+  if (p === '/api/track' && req.method === 'POST') {
+    const b = await body(req, 4e3); if (!b || typeof b.pid !== 'string') throw new Bad('Which problem?');
+    /* just noticed on the page but not yet by a check: check now */
+    if (!track.pending(b.pid, !!b.pending, b.note, Date.now()) && !(b.pending && (careCheck(), track.pending(b.pid, true, b.note, Date.now())))) throw new Bad('That problem has already been fixed.');
+    return send(res, {ok: 1});
+  }
   if (p === '/api/sensor' && req.method === 'POST') return send(res, hear(await body(req, 4e3)));
   if (p === '/api/ntfy' && !write) return send(res, {...ntfyOut(), preview: ntfy.preview()});
   if (p === '/api/ntfy' && req.method === 'POST') {

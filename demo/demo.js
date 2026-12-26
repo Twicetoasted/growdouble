@@ -44,6 +44,42 @@
   }
   Object.assign(docs, liveDocs(NOW0));
 
+  /* the Care tab's memory, made up for the demo from what needs attention right now: when each problem started, one marked
+     pending, two fixed ones and the setting changes along the way. On GrowDouble the phone keeps this itself (lib/track.js). */
+  const pick = pre => Object.fromEntries(Object.entries(docs).filter(([k]) => k.startsWith(pre + '/')).map(([k, v]) => [k.slice(pre.length + 1), v]));
+  const careState = now => ({garden: window.Garden.normalize(docs['settings/garden']), plantsById: pick('plants'), care: pick('care'), seen: pick('cam'), listen: docs['listen/app'],
+    cams: setup.cams.map(c => ({id: c.id, name: c.name, on: c.on, off: c.off, zones: c.zones})), sensors: pick('sensor'), pts: Object.fromEntries(Object.keys(sens).map(id => [id, S.history(id, 1, now)])), now});
+  const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
+  const episode = (a, now) => { const first = now - (2 + hash(a.pid) % 20) * 36e5 - (hash(a.pid) % 50) * 6e4;
+    return {pid: a.pid, cat: a.cat, space: a.space || null, kind: a.kind || null, name: a.problem || a.t, level: a.level, worst: a.level, first, ok: a.held ? a.since : null, relapses: 0, pending: null, notified: first + 6 * 6e4, sends: 1 + hash(a.pid) % 2, keys: [a.key]}; };
+  function seedTrack(now) {
+    for (const k of ['track/open', 'track/past', 'track/changes']) delete docs[k];
+    let list = []; try { list = window.GA.list(careState(now)); } catch (e) { /* the demo still runs without it */ }
+    const open = {}; for (const a of list) if (!open[a.pid]) open[a.pid] = episode(a, now); else open[a.pid].keys.push(a.key);
+    const g = window.Garden.normalize(docs['settings/garden']), sp = window.Garden.spaces(g), name = k => (sp.find(x => x.key === k) || {}).name || '';
+    const clim = Object.values(open).find(e => e.cat === 'climate' && !e.ok) || Object.values(open)[0];
+    const H = 36e5, changes = [], past = [];
+    if (clim) {
+      /* a note and a fan change that fit the problem */
+      const dry = clim.kind === 'dry', N = {dry: 'Raised the fan’s humidity range so it pulls less moisture out', wet: 'Lowered the fan’s humidity range and opened the vent a little', hot: 'Raised the light 4 inches', cold: 'Moved the heater closer to the plants'};
+      clim.pending = {at: now - 2 * H, note: N[clim.kind] || 'Adjusted the settings', level: clim.level};
+      const a = g.areas.find(x => clim.space && clim.space.startsWith(x.id)), f = a && (a.fans || [])[0];
+      if (f && (dry || clim.kind === 'wet')) changes.push({id: 'd1', at: now - 2 * H - 4 * 6e4, dev: 'fans', did: f.id, name: f.name, space: clim.space, area: a.id, from: {...f.set, rh: dry ? [50, 65] : [70, 85]}, to: {...f.set, rh: dry ? [60, 75] : [60, 75]}}); }
+    const k2 = (sp.find(x => !clim || x.key !== clim.space) || sp[0] || {}).key;
+    if (k2) { past.push({pid: 'clim:' + k2 + ':dry', cat: 'climate', space: k2, kind: 'dry', name: name(k2) + ': too dry with the lights on', worst: 'warn', first: now - 31 * H, fixed: now - 25.5 * H, ok: now - 25.5 * H, how: 'readings', pending: null, notified: now - 30.9 * H, sends: 1, relapses: 0});
+      const a = g.areas.find(x => k2.startsWith(x.id)), h = a && (a.humidifiers || [])[0];
+      if (h) changes.push({id: 'd0', at: now - 27 * H, dev: 'humidifiers', did: h.id, name: h.name, space: k2, area: a.id, from: {mode: 'rh', v: 55}, to: {mode: 'rh', v: 65}}); }
+    const r = window.Garden.systems(g).find(x => !x.soil); if (r) past.push({pid: 'water:' + r.id, cat: 'care', space: null, kind: null, name: r.place + ': change the water', worst: 'warn', first: now - 70 * H, fixed: now - 52 * H, ok: null, how: 'gone', pending: null, notified: now - 69.9 * H, sends: 2, relapses: 0});
+    docs['track/open'] = open; docs['track/past'] = {list: past}; docs['track/changes'] = {list: changes.sort((x, y) => y.at - x.at)};
+  }
+  seedTrack(NOW0);
+  /* a garden saved in the demo: its heater, humidifier and fan changes go in the log, as on the phone */
+  const logGarden = (before, after, now) => { const l = copy((docs['track/changes'] || {}).list || []);
+    for (const a of after.areas || []) { const b = (before.areas || []).find(x => x.id === a.id); if (!b) continue;
+      for (const dev of ['heaters', 'humidifiers', 'fans']) for (const d of a[dev] || []) { const o = (b[dev] || []).find(x => x.id === d.id); if (!o || JSON.stringify(o.set) === JSON.stringify(d.set)) continue;
+        const j = l.findIndex(x => x.did === d.id && now - x.at < 10 * 6e4); if (j >= 0) { l[j].to = d.set; l[j].at = now; } else l.unshift({id: 'd' + now, at: now, dev, did: d.id, name: d.name, space: window.GA.spaceOf(after, a, d), area: a.id, from: o.set, to: d.set}); } }
+    put('track/changes', {list: l}); };
+
   /* the live connection the screens follow */
   const streams = new Set();
   const tell = (p, v) => { for (const es of streams) es._emit('message', JSON.stringify({p, v: v ?? null})); };
@@ -81,7 +117,13 @@
       return ntfy;
     }],
     ['POST', /^\/api\/ntfy\/test$/, () => ({ok: false, err: `${DEMO}, nothing is sent. With GrowDouble running, this sends a test to your phone.`})],
-    ['POST', /^\/api\/garden$/, b => { const g = window.Garden.normalize(b); put('settings/garden', g); return g; }],
+    ['POST', /^\/api\/garden$/, b => { const was = window.Garden.normalize(docs['settings/garden']), g = window.Garden.normalize(b); put('settings/garden', g); try { logGarden(was, g, Date.now()); } catch (e) { /* the log is extra */ } return g; }],
+    ['POST', /^\/api\/track$/, b => {
+      const o = copy(docs['track/open'] || {}); let e = o[b.pid];
+      if (!e && b.pending) { const a = window.GA.list(careState(Date.now())).find(x => x.pid === b.pid); if (a) e = o[b.pid] = {...episode(a, Date.now()), first: Date.now(), notified: null, sends: 0}; }
+      if (!e) throw new Nope('That problem has already been fixed.');
+      const n = String(b.note || '').trim().slice(0, 200); e.pending = b.pending ? (e.pending ? {...e.pending, note: n} : {at: Date.now(), note: n, level: e.level}) : null; put('track/open', o); return {ok: 1};
+    }],
     ['PUT', /^\/api\/doc$/, (b, u) => { const k = u.searchParams.get('path') || ''; if (k === 'settings/garden') throw new Nope('That record can’t be changed here.'); put(k, b); return {ok: 1}; }],
     ['DELETE', /^\/api\/doc$/, (b, u) => { put(u.searchParams.get('path') || '', null); return {ok: 1}; }],
     ['GET', /^\/api\/sensors\/([0-9A-F]{12})\/history$/, (b, u, m) => S.history(m[1], Math.max(1, Math.min(90, +u.searchParams.get('days') || 1)), Date.now())],

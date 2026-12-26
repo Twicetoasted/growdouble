@@ -1,7 +1,21 @@
 {
  "name": "GrowDouble",
- "version": "2.41",
+ "version": "2.42",
  "history": [
+  {
+   "version": "2.42",
+   "date": "2026-12-25",
+   "changes": [
+    "Care tab: each problem shows Problem since (when the checks first found it, and for how long) and its latest notification. A climate problem keeps its start time when the advice for it changes",
+    "Mark pending, with an optional note of what you changed: the problem leaves Needs attention and stays tracked, with no reminders until it's fixed. It comes back if it gets worse",
+    "Back in range: once the last half hour of readings has been in the target range for 30 minutes, a climate problem counts as fixed, even while its 24-hour warning catches up. The Fixed notification goes out then too",
+    "Fixed: the last week's fixed problems, with how long each lasted and how long it took after your pending mark or setting change",
+    "Setting changes: heater, humidifier, fan and light changes are logged, with how long the readings took to come back in range after each, or what started after it",
+    "The phone that runs GrowDouble keeps this history whether or not the app is open, for 60 days",
+    "Climate titles keep device names' capitals (AeroZesh T4, CloudForge T3)",
+    "New guide: The Care tab (docs/care-tab.md)"
+   ]
+  },
   {
    "version": "2.41",
    "date": "2026-12-24",

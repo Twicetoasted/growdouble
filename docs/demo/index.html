@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<title>GrowDouble 2.41</title>
+<title>GrowDouble 2.42</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#c9dc74">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -66,7 +66,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 </style>
 <main id="stage">
   <div id="clock" role="button" tabindex="0" aria-label="Clock and data status. Tap for the Climate tab."><b id="clk-t"></b><span id="clk-s"></span></div>
-  <header><h1 id="title" class="t-outline">GrowDouble <small>2.41</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
+  <header><h1 id="title" class="t-outline">GrowDouble <small>2.42</small><span class="by">by TwiceToasted</span></h1><p id="hint">Drag to orbit, scroll or pinch to zoom. Tap an area to go to it, then tap a cup or pot to open or add a plant.</p></header>
   <p id="wait">Loading the 3D model…</p>
   <div id="tags" aria-hidden="true"></div>
   <div id="bar">
@@ -91,6 +91,10 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
 .res,#work form,#work section{padding:14px 0;border-top:1.5px solid var(--line)}#work section.jobs,#add-form{border-top:0}.res form{border:0!important;padding:0 0 8px!important}
 .jobs{background:light-dark(#f7d9e8,#4a1f37);margin:8px -20px 0;padding:14px 20px!important}.jobs .line{border-color:light-dark(#e3a9c7,#7a3a5d)}
 .line{display:block;width:100%;text-align:left;border:0;border-top:1.5px solid var(--line);border-radius:0;padding:9px 0;font-weight:400}.line b{display:block;font-weight:700;font-size:16px;overflow-wrap:anywhere}.line span{font-size:14px;color:var(--soft)}.jobs h2+.line{border-top:0}
+.job{border-top:1.5px solid light-dark(#e3a9c7,#7a3a5d)}.jobs h2+.job{border-top:0}.job .line{border-top:0;padding-bottom:4px}
+.when{font-size:14px;color:var(--soft);margin:0 0 6px}.when b{color:var(--ink)}button.sm{min-height:36px;padding:4px 12px;font-size:14px}.job .row{margin:4px 0 10px}
+.ep{border-top:1.5px solid var(--line);padding:9px 0}.ep>b{display:block;font-size:16px;overflow-wrap:anywhere}.ep p{margin:3px 0;font-size:14px;color:var(--soft)}.ep .adv{border-top:0;padding:2px 0}.ep .adv span{color:var(--c-link);font-size:14px}
+.chg{border-top:1.5px solid var(--line);padding:8px 0;display:grid;gap:2px}.chg b{font-size:15px}.chg span{font-size:14px;overflow-wrap:anywhere}.chg .out{color:var(--ink)}.pendf{margin:4px 0 10px}
 .split{display:flex;flex-wrap:wrap;gap:14px 18px}.tubs{max-width:100%;overflow-x:auto;flex:none}.about{flex:1 1 140px}.about p,.res>p{margin:0 0 4px}#work .s{color:var(--soft);font-size:15px}.due{color:var(--hot);font-weight:700}.about .row{margin:10px 0 0}.lead{font-size:18px;font-weight:600;margin:14px 0}
 .tub{position:relative;background:light-dark(#e4ebc9,#2a351b);border-radius:14px}
 .cup{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;min-height:0;line-height:1.05;font-size:14px;font-weight:500;border:1.5px dashed light-dark(#7e8a62,#8b9871);color:var(--soft);overflow:hidden}
@@ -148,7 +152,7 @@ h1{font-size:clamp(25px,3.4vw,40px);line-height:1.05;font-weight:800;font-stretc
   <section class="sec"><h2 class="sh">Nutrient recipes</h2><div id="nutBox"></div></section>
   <section class="sec"><h2 class="sh">Backup</h2><p class="note">A backup holds your garden, plants and care logs. It has no photos, camera addresses or logins.</p><div class="row"><button id="backup">Download a backup</button><button id="restore">Bring in a backup</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="bkBox"></div></section>
   
-  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.41</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
+  <section id="about"><h2>About</h2><p class="v">GrowDouble 2.42</p><p class="note">Plant cameras and a 3D plant tracker in one app. Your records and photos stay on the phone that runs it.</p><div id="news"></div><p class="note">3D view by three.js (MIT license). Archivo typeface (SIL Open Font License).</p></section></div>
   <div id="toast" role="status" hidden></div>
 </aside>
 
@@ -270,7 +274,7 @@ const journey=p=>{const m=p.log.filter(e=>e.k==='in'||e.k==='move').map((e,i)=>[
  if(o.length)o[o.length-1].to=p.status==='active'?today():p.ended;return o.map(s=>({...s,days:between(s.from,s.to)}))};
 
 /* ── store ── */
-let db=null,dl=null,live=false,plants={},care={},seen={},cams={},suggest={},state='load';
+let db=null,dl=null,live=false,plants={},care={},seen={},cams={},suggest={},state='load',TRK={open:{},past:[],changes:[]},pendFor='';
 const queue={},busy={},bins={plants:()=>plants,care:()=>care,suggest:()=>suggest};
 const peek=path=>{const[c,i]=path.split('/');return bins[c]()[i]};
 const put=(path,v)=>{const[c,i]=path.split('/');if(bins[c]){if(v)bins[c]()[i]=v;else delete bins[c]()[i]}queue[path]=v;pump(path)};
@@ -297,6 +301,7 @@ async function connect(){
  const plain=s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
  db.collection('cam').onSnapshot(s=>{seen=plain(s);render()});
  db.collection('cams').onSnapshot(s=>{cams=plain(s);render()});
+ db.collection('track').onSnapshot(s=>{const d=plain(s);TRK={open:d.open||{},past:(d.past||{}).list||[],changes:(d.changes||{}).list||[]};render()});
  db.collection('listen').onSnapshot(s=>{listen=plain(s).app||null;const a=document.activeElement;if(!(a&&a.closest&&a.closest('#sens,#work .sysb')))fillSens()});
  db.collection('sensor').onSnapshot(s=>{sens=plain(s);const a=document.activeElement;if(!(a&&a.closest&&a.closest('#sens,#work .sysb'))){fillSens();pull24();if(page.k==='climate'||page.k==='home'||tab==='care'||page.k==='guide'&&guide&&guide.step===9)render()}});
  db.collection('suggest').onSnapshot(s=>{suggest=merge('suggest',s,x=>copy(x)||{});render()});
@@ -336,13 +341,14 @@ function addPlants({name,variety,start,stage,res,site,qty,parent}){
 const water=r=>{const c=care[r.id]||{log:[]},every=+c.every||7,w=c.log.filter(e=>e.k==='water').map(e=>e.d).sort().pop(),used=mine().some(([,p])=>p.res===r.id);
  const a=r.soil?['Watered','next']:['Water changed','next'];if(!w)return{every,due:false,text:r.soil?'No watering logged':'No water change logged'};const n=between(w,today()),left=every-n;
  return{every,due:used&&left<=0,text:`${a[0]} ${n?plural(n,'day')+' ago':'today'}${left>0?`, next in ${plural(left,'day')}`:left===0?', due today':`, ${plural(-left,'day')} overdue`}`}};
-function todo(){const o=[];for(const r of RES)if(water(r).due)o.push({t:`${r.place}: ${r.soil?'water the plants':'change the water'}`,s:water(r).text,a:'care',v:r.id});
- for(const[id,p]of mine()){const c=seen[id];if(c&&!c.shared)for(const w of c.warn||[])o.push({t:`${p.name}: ${w.t.toLowerCase()}`,s:warnWith(p,w),a:'plant',v:id});if(p.flag)o.push({t:p.name,s:`Marked for attention, ${where(p)}`,a:'plant',v:id});
+function todo(){const o=[];for(const r of RES)if(water(r).due)o.push({t:`${r.place}: ${r.soil?'water the plants':'change the water'}`,s:water(r).text,a:'care',v:r.id,key:'water:'+r.id});
+ for(const[id,p]of mine()){const c=seen[id];if(c&&!c.shared)for(const w of c.warn||[])o.push({t:`${p.name}: ${w.t.toLowerCase()}`,s:warnWith(p,w),a:'plant',v:id,key:'plant:'+id+':'+w.t});if(p.flag)o.push({t:p.name,s:`Marked for attention, ${where(p)}`,a:'plant',v:id,key:'flag:'+id});
 }
  for(const r of RES.filter(r=>r.type==='cloner')){const l=mine().filter(([,p])=>p.res===r.id&&p.stage==='clone').map(([id,p])=>{const j=journey(p);return[id,j.length?j[j.length-1].days:0]}).filter(x=>x[1]>=14);
-  if(l.length)o.push({t:`${r.place}: ${plural(l.length,'clone')} at 14 days or more`,s:`Longest ${plural(Math.max(...l.map(x=>x[1])),'day')}. Check for roots, then tap to select and move them.`,a:'ready',v:l.map(x=>x[0]).join(' ')})}
- for(const k of climKeys()){const R=judge(k);if(R&&R.I.pl.length)for(const x of R.notes.filter(x=>x.level!=='info'))o.push({t:`${R.I.sp.name}: ${x.t.toLowerCase()}`,s:x.d,a:'climate',v:k})}
- return o}
+  if(l.length)o.push({t:`${r.place}: ${plural(l.length,'clone')} at 14 days or more`,s:`Longest ${plural(Math.max(...l.map(x=>x[1])),'day')}. Check for roots, then tap to select and move them.`,a:'ready',v:l.map(x=>x[0]).join(' '),key:'clones:'+r.id})}
+ for(const k of climKeys()){const R=judge(k);if(R&&R.I.pl.length)for(const x of R.notes.filter(x=>x.level!=='info')){const kd=x.k&&R.live&&x.k in R.live.ok?x.k:null,key=x.app?'silent:'+R.q.s.id:'clim:'+k+':'+x.t;
+  o.push({t:`${R.I.sp.name}: ${GA.lc1(x.t,R.I)}`,s:x.d,a:'climate',v:k,level:x.level,key,pid:x.app?key:x.k?'clim:'+k+':'+x.k:key,kind:x.k||null,space:k,held:kd?GA.held(R.live,kd,Date.now()):false})}}
+ return o.map(j=>({level:'warn',...j,pid:j.pid||j.key}))}
 
 /* ── what the cameras add ── */
 const asks=()=>Object.entries(suggest).filter(([,s])=>s.status==='open'&&(s.kind==='new'?resOf(s.res)&&!inCup(s.res,s.n):plants[s.plant]&&plants[s.plant].status==='active'));
@@ -392,7 +398,7 @@ function tub(r){
   return `<button class="cup${p?' full':''}${on?' on':''}${mode&&mode.k==='move'&&!p?' ask':''}${p&&p.flag?' flag':''}" id="c-${r.id}-${s.n}" data-a="cup" data-v="${r.id}" data-n="${s.n}" ${off()} style="left:${(s.wx/r.W+.5)*100}%;top:${(s.wz/r.D+.5)*100}%;width:46px;height:46px;${p?`background:${g[1]};color:${g[2]}`:''}" aria-label="${p?esc(`${cap(r.word)} ${s.n}: ${p.name}, ${g[0]}, ${plural(age(p),'day')}${p.flag?', needs attention':''}`):`${cap(r.word)} ${s.n}, empty`}">${p?`<b>${esc(short(p))}</b><span>${age(p)}d</span>`:s.n}</button>`}).join('')}</div></div>`}
 
 function home(){
- const all=mine(),q=find.trim().toLowerCase(),hits=q?all.filter(([,p])=>(p.name+' '+p.variety+' '+stg(p.stage)[0]+' '+where(p)).toLowerCase().includes(q)):all,jobs=todo();
+ const all=mine(),q=find.trim().toLowerCase(),hits=q?all.filter(([,p])=>(p.name+' '+p.variety+' '+stg(p.stage)[0]+' '+where(p)).toLowerCase().includes(q)):all,jobs=careSort().need;
  return `${jobs.length&&!mode?`<section class="jobs"><h2>Needs attention</h2>${jobs.slice(0,4).map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}${jobs.length>4?`<p class="note">And ${jobs.length-4} more in Care.</p>`:''}</section>`:''}
  ${!RES.length?`<p class="lead">Your garden is empty.</p><p>Add a grow area and a growing system, and the spots for your plants appear here.</p><div class="row"><button class="go" data-a="guide">Start setup</button></div>`:all.length||mode||!live?'':'<p class="lead">Tap an empty spot to add your first plant.</p>'}
  ${RES.map(r=>{const n=r.sites.length-free(r.id).length,w=water(r);return `<section class="res" data-area="${esc(areaFrom(r.id)||r.unit)}"><h2>${esc(r.place)}</h2>${airLine(r)}<div class="split">${tub(r)}<div class="about"><p><b>${n} of ${r.sites.length}</b> ${r.word}s planted</p>${r.place.includes(r.name)?'':`<p class="s">${esc(r.name)}</p>`}<p class="${w.due?'due':'s'}">${w.text}</p><div class="row"><button data-a="look" data-v="${r.id}">See in 3D</button>${mode?'':`<button data-a="add" data-v="${r.id}" ${free(r.id).length?off():'disabled'}>Add plants</button>`}</div></div></div></section>`}).join('')}
@@ -433,9 +439,80 @@ function plantPage(){
  <section><button class="del" data-a="del" data-v="${id}" ${off()}>${armed===id?'Yes, delete this record for good':'Delete this record'}</button></section>`}
 
 const SAID={water:(e,r)=>r&&r.soil?'Watered':'Water changed',read:e=>[+e.ph?`pH ${e.ph}`:'',+e.ec?`EC ${e.ec}`:'',+e.temp?`${e.temp} °F`:'',e.text||''].filter(Boolean).join(', ')};
+/* ───────── the Care tab's memory: kept by the phone that runs GrowDouble (lib/track.js), read live here ─────────
+   open: problems still open, by problem; past: problems that ended; changes: heater, humidifier, fan and light settings changed */
+const RANK={info:0,warn:1,bad:2};
+const whenAt=ms=>{const d=new Date(ms),n=new Date(),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),gap=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+ return gap===0?t:gap===1?'yesterday '+t:gap>1&&gap<7?d.toLocaleDateString([],{weekday:'short'})+' '+t:d.toLocaleDateString([],{month:'short',day:'numeric'})+', '+t};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));if(m<1)return'under a minute';if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;if(h<24)return h+' h'+(r?' '+r+' min':'');const d=Math.floor(h/24),rh=h%24;return d+' d'+(rh?' '+rh+' h':'')};
+const spName=k=>{const x=spaces().find(q=>q.key===k);return x?x.name:''};
+/* a problem's name without its place, when the place is already shown */
+const epShort=e=>{const n=spName(e.space);return cap(n&&e.name.startsWith(n+': ')?e.name.slice(n.length+2):e.name)};
+const tRange=r=>!r?'':r[0]!=null&&r[1]!=null?`${Math.round(toU(r[0]))}–${deg(r[1])}`:r[1]!=null?`up to ${deg(r[1])}`:r[0]!=null?`from ${deg(r[0])}`:'';
+const rhRange=r=>!r?'':r[0]!=null&&r[1]!=null?`${r[0]}–${r[1]}%`:r[1]!=null?`up to ${r[1]}%`:r[0]!=null?`from ${r[0]}%`:'';
+const clock=x=>{const m=/^(\d\d):(\d\d)$/.exec(x||'');return m?`${+m[1]%12||12}:${m[2]} ${+m[1]<12?'AM':'PM'}`:x||''};
+/* what a device or light was set to, in words */
+function setDesc(dev,v){if(!v)return'';
+ if(dev==='lights'){const a=x=>{const m=/^(\d\d):(\d\d)$/.exec(x||'');return m?+m[1]*60+ +m[2]:null},on=a(v.on),of=a(v.off),h=on==null||of==null?null:on===of?24:((of-on+1440)%1440)/60;return `${clock(v.on)} to ${clock(v.off)}${h!=null?` (${Math.round(h*10)/10} h on)`:''}`}
+ const m=v.mode||'';if(!m)return'not entered';if(m==='off')return'off';
+ if(dev==='fans'){if(m==='speed')return`a fixed speed of ${v.level||5}`;const p=[tRange(v.t)?'temperature '+tRange(v.t):'',rhRange(v.rh)?'humidity '+rhRange(v.rh):'',v.lo!=null||v.hi!=null?`speeds ${v.lo??'?'}–${v.hi??'?'}`:''].filter(Boolean);return'auto'+(p.length?', '+p.join(', '):'')}
+ return m==='rh'?`${Math.round(v.v)}% humidity`:m==='vpd'?`${(+v.v).toFixed(1)} kPa VPD`:m==='temp'?deg(v.v):m==='manual'?`mist level ${v.level??'?'}`:m==='cycle'?`on ${v.run} min, off ${v.pause} min`:m}
+/* a change in words: only the parts that changed, when the mode stayed the same */
+const chText=c=>{const a=c.from,b=c.to;if(!a)return`${c.name}: added, ${setDesc(c.dev,b)}`;if(!b)return`${c.name}: removed`;
+ if(c.dev==='fans'&&a.mode==='auto'&&b.mode==='auto'){const p=[],q=(x,y)=>JSON.stringify(x||null)!==JSON.stringify(y||null);
+  if(q(a.t,b.t))p.push(`temperature range ${tRange(a.t)||'none'} → ${tRange(b.t)||'none'}`);if(q(a.rh,b.rh))p.push(`humidity range ${rhRange(a.rh)||'none'} → ${rhRange(b.rh)||'none'}`);
+  if(a.lo!==b.lo||a.hi!==b.hi)p.push(`speeds ${a.lo??'?'}–${a.hi??'?'} → ${b.lo??'?'}–${b.hi??'?'}`);if(p.length)return`${c.name}: ${p.join(', ')}`}
+ return`${c.name}: ${setDesc(c.dev,a)} → ${setDesc(c.dev,b)}`};
+const inSp=(c,k)=>(c.spaces||[c.space]).includes(k);
+/* the setting changes in a problem's place while it was open */
+const epChanges=(e,end)=>e.space?TRK.changes.filter(c=>inSp(c,e.space)&&c.at>=e.first-6e4&&c.at<=(end||Date.now())).sort((a,b)=>a.at-b.at):[];
+/* what the last half hour of readings says about a problem, from this page's own look at the air */
+function liveText(e,now){if(!e.space||!e.kind)return'';const R=judge(e.space),lv=R&&R.live;if(!lv||!(e.kind in lv.ok))return'';
+ const k=e.kind,T=R.target||R.I.T,ok=lv.ok[k],since=lv.since[k],vr=`VPD ${lv.v.toFixed(2)} kPa now, aiming for ${T.vpd[0]}–${T.vpd[1]}`;
+ const now2={wet:vr,dry:vr,hot:`${deg(lv.t)} now, aiming for up to ${deg(T.day[1])}`,cold:`${deg(lv.t)} now, aiming for at least ${deg(T.night[0])}`,nightwet:`${lv.h}% now, aiming for under ${T.nightRh}%`,dew:`${diff(lv.t-GC.dew(lv.t,lv.h))} above the dew point now`}[k];
+ if(ok===true)return GA.held(lv,k,now)?`Back in range since ${whenAt(since)}. ${now2}.`:`Back in range for ${dur(now-since)} so far. It counts as fixed after half an hour. ${now2}.`;
+ if(ok===false)return`Still out of range: ${now2}.`;
+ return lv.lit?'Checked again when the lights go off.':'Checked again when the lights come on.'}
+/* sort what the checks found: needs attention, pending (waiting for a change to work), or back in range (the 24-hour warning lags) */
+function careSort(){const jobs=todo(),open=TRK.open,by={};for(const j of jobs)(by[j.pid]=by[j.pid]||[]).push(j);
+ const worse=e=>!!(e&&e.pending&&RANK[e.level]>RANK[e.pending.level]);
+ const st=pid=>{const e=open[pid],J=by[pid]||[];if(e&&e.ok||J.length&&J.every(j=>j.held))return'back';if(e&&e.pending&&!worse(e))return'wait';return'need'};
+ return {jobs,by,worse,need:jobs.filter(j=>st(j.pid)==='need'),wait:Object.values(open).filter(e=>st(e.pid)==='wait').sort((a,b)=>b.pending.at-a.pending.at),
+  back:[...new Set([...Object.values(open).filter(e=>e.ok).map(e=>e.pid),...Object.keys(by).filter(p=>st(p)==='back')])]}}
+const pendForm=(pid,note)=>`<form class="pendf" data-pend="${esc(pid)}">${fld('pnote','What did you change? (optional)',inp('pnote','text',note||'','maxlength="200" autocomplete="off" placeholder="Lowered the fan’s humidity range, raised the light…"'))}<div class="row"><button ${off()}>${note==null?'Mark pending':'Save'}</button><button type="button" data-a="pendx">Cancel</button></div></form>`;
+/* when it started and the latest notification, under an item that needs attention */
+function meta(j,C,now){const e=TRK.open[j.pid];if(!e)return'<p class="when">Just noticed. Its start time is kept from the next check.</p>';
+ return `<p class="when"><b>Problem since</b> ${whenAt(e.first)} · ${dur(now-e.first)}${e.notified?`<br>Latest notification ${whenAt(e.notified)}${e.sends>1?` · ${e.sends} sent`:''}`:''}${C.worse(e)?`<br><b>Got worse</b> since you marked it pending ${whenAt(e.pending.at)}`:''}${e.relapses&&!e.ok?`<br>Back out of range after the readings had recovered${e.relapses>1?` (${e.relapses} times)`:''}`:''}</p>`}
+/* a problem in the Pending, Back in range or Fixed lists */
+function epCard(e,st,J,now){const p=e.pending,F=st==='done'?e.fixed:st==='back'?(e.ok||J.map(j=>{const R=judge(j.space);return R&&R.live?R.live.since[j.kind]:null}).find(Boolean)||null):null;
+ const ch=epChanges(e,F||now),last=ch.filter(c=>!F||c.at<=F).pop(),L=[];
+ if(st==='done')L.push(`Fixed ${whenAt(F)}, after ${dur(F-e.first)} (since ${whenAt(e.first)})`);
+ else if(st==='back'&&F)L.push(`Back in range since ${whenAt(F)}, ${dur(F-e.first)} after it started`);
+ else L.push(`Problem since ${whenAt(e.first)} · ${dur(now-e.first)} so far`);
+ if(p)L.push(`Marked pending ${whenAt(p.at)}${p.note?`: “${esc(p.note)}”`:''}${F&&F>=p.at?` · fixed ${dur(F-p.at)} later`:''}`);
+ for(const c of ch.slice(-3))L.push(`Changed ${whenAt(c.at)}: ${esc(chText(c))}${F&&c===last?` · fixed ${dur(F-c.at)} later`:''}`);
+ if(st==='wait'){const t=liveText(e,now);L.push(t?esc(t):J.length?'Still showing.':'Gone from the checks. It moves to Fixed at the next one.')}
+ if(st==='done'&&e.relapses)L.push(`Went back out of range ${plural(e.relapses,'time')} before it held`);
+ if(e.notified)L.push(`Latest notification ${whenAt(e.notified)}${e.sends>1?` · ${e.sends} sent`:''}`);
+ const adv=J.length&&st==='wait'&&J[0].t!==e.name?`<button class="line adv" data-a="${J[0].a}" data-v="${esc(J[0].v)}"><span>Advice now: ${esc(J[0].t)}</span></button>`:'';
+ return `<div class="ep"><b>${esc(e.name)}</b>${L.map(x=>`<p>${x}</p>`).join('')}${adv}${st==='wait'?(pendFor===e.pid?pendForm(e.pid,p.note||''):`<div class="row"><button class="sm" data-a="unpend" data-v="${esc(e.pid)}" ${off()}>Not pending</button><button class="sm" data-a="pend" data-v="${esc(e.pid)}" ${off()}>Edit note</button></div>`):''}</div>`}
+/* a setting change, and what happened after it */
+function changeCard(c,now){const eps=[...Object.values(TRK.open),...TRK.past].filter(e=>e.space&&inSp(c,e.space)),R=[];
+ for(const e of eps){const F=e.fixed||e.ok||null,nx=TRK.changes.filter(x=>x!==c&&inSp(x,e.space)&&x.at>c.at&&(F==null||x.at<F)).sort((a,b)=>a.at-b.at)[0];
+  if(e.first<=c.at&&(F==null||F>=c.at))R.push(F?(nx?`${epShort(e)}: changed again ${whenAt(nx.at)} before it was fixed`:`${epShort(e)}: back in range ${dur(F-c.at)} later`):`${epShort(e)}: not fixed yet, ${dur(now-c.at)} so far`);
+  else if(e.first>c.at&&e.first-c.at<3*36e5&&!nx)R.push(`${epShort(e)}: started ${dur(e.first-c.at)} after this change`)}
+ return `<div class="chg"><b>${whenAt(c.at)}${spName(c.space)?' · '+esc(spName(c.space)):''}</b><span>${esc(chText(c))}</span>${R.length?R.map(r=>`<span class="out">${esc(r)}</span>`).join(''):'<span class="s">No problem was open here then.</span>'}</div>`}
+
 function carePage(){
- const jobs=todo();
- return `<section class="jobs"><h2>${jobs.length?'Needs attention':'Nothing needs attention'}</h2>${jobs.map(j=>`<button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>`).join('')}</section>${climCare()}
+ const now=Date.now(),C=careSort(),seen1=new Set(),wk=now-7*864e5,past=TRK.past.filter(e=>e.fixed>wk),chs=TRK.changes.filter(c=>c.at>wk);
+ const need=C.need.map(j=>{const first=!seen1.has(j.pid);seen1.add(j.pid);return `<div class="job"><button class="line" data-a="${j.a}" data-v="${esc(j.v)}"><b>${esc(j.t)}</b><span>${esc(j.s)}</span></button>${first?meta(j,C,now)+(pendFor===j.pid?pendForm(j.pid,null):`<div class="row"><button class="sm" data-a="pend" data-v="${esc(j.pid)}" ${off()}>Mark pending</button></div>`):''}</div>`}).join('');
+ const back=C.back.map(pid=>{const J=C.by[pid]||[],e=TRK.open[pid]||{pid,name:J[0].t,space:J[0].space,kind:J[0].kind,first:now,pending:null};return epCard(e,'back',J,now)}).join('');
+ return `<section class="jobs"><h2>${C.need.length?'Needs attention':'Nothing needs attention'}</h2>${need}</section>
+ ${C.wait.length?`<section class="res care2"><h2>Pending</h2><p class="s">Off the list while you wait for a change to work. Still tracked, and back on the list if it gets worse.</p>${C.wait.map(e=>epCard(e,'wait',C.by[e.pid]||[],now)).join('')}</section>`:''}
+ ${back?`<section class="res care2"><h2>Back in range</h2><p class="s">The readings have been fine for at least half an hour. The warning clears once the last day of readings catches up.</p>${back}</section>`:''}
+ ${past.length?`<section class="res care2"><h2>Fixed</h2>${(more==='fixed'?past:past.slice(0,5)).map(e=>epCard(e,'done',[],now)).join('')}${past.length>5&&more!=='fixed'?`<button class="link" data-a="more" data-v="fixed">Show all ${past.length} from the last week</button>`:''}</section>`:''}
+ ${chs.length?`<section class="res care2"><h2>Setting changes</h2><p class="s">Heater, humidifier, fan and light changes, and how long each took to work.</p>${(more==='changes'?chs:chs.slice(0,5)).map(c=>changeCard(c,now)).join('')}${chs.length>5&&more!=='changes'?`<button class="link" data-a="more" data-v="changes">Show all ${chs.length} from the last week</button>`:''}</section>`:''}
+ ${climCare()}
  ${RES.map(r=>{const c=care[r.id]||{log:[]},w=water(r),l=[...c.log].map((e,i)=>[e,i]).sort((a,b)=>a[0].d<b[0].d?1:a[0].d>b[0].d?-1:b[1]-a[1]).map(x=>x[0]),show=more===r.id?l:l.slice(0,4);
  return `<section class="res" id="care-${r.id}" data-area="${esc(areaFrom(r.id)||r.unit)}"><h2>${esc(r.place)}</h2><p class="${w.due?'due':''}">${w.text}</p>
  <div class="row"><button data-a="water" data-v="${r.id}" ${off()}>${r.soil?'Watered today':'Changed water today'}</button></div>
@@ -463,7 +540,7 @@ function render(force){
  if(!force&&w.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){stale=true;paint();return}
  stale=false;keep();const id=a&&a.id,y=$('panel').scrollTop;
  for(const t of['plants','clim','cams','care','history','setup'])$('t-'+t).setAttribute('aria-pressed',tab===t);
- const n=todo().length;$('t-care').innerHTML='Care'+(n?` <em aria-label="${n} to do">${n}</em>`:'');
+ const n=careSort().need.length;$('t-care').innerHTML='Care'+(n?` <em aria-label="${n} to do">${n}</em>`:'');
  const ns=asks().length;$('t-cams').innerHTML='Cameras'+(ns?` <em aria-label="${ns} to check">${ns}</em>`:'');
  const own=page.k==='area'||page.k==='guide';$('setup').hidden=tab!=='setup'||own;w.hidden=tab==='setup'&&!own;
  const bb=banner();$('banner').innerHTML=bb;$('banner').hidden=!bb;$('b-several').hidden=!(tab==='plants'&&page.k==='home'&&!mode&&mine().length>1);
@@ -515,6 +592,8 @@ const DO={
  cup:b=>openCup(b.dataset.v,+b.dataset.n),look:b=>look(resOf(b.dataset.v)),plant:b=>{const p=plants[b.dataset.v];if(p&&p.status==='active'&&resOf(p.res)){if(follow)follow3d(areaFrom(p.res));else look(resOf(p.res))}show({k:'plant',id:b.dataset.v})},
  add:b=>{look(resOf(b.dataset.v));show({k:'add',res:b.dataset.v,site:free(b.dataset.v)[0]})},home:()=>show({k:'home'},'plants'),history:()=>show({k:'home'},'history'),
  care:b=>{show({k:'home'},'care');const e=$('care-'+b.dataset.v);e&&e.scrollIntoView()},more:b=>{more=b.dataset.v;render(true)},
+ pend:b=>{pendFor=b.dataset.v;render(true);setTimeout(()=>{const x=$('pnote');x&&x.focus()},60)},pendx:()=>{pendFor='';render(true)},
+ unpend:async b=>{try{await api('/api/track',{pid:b.dataset.v,pending:false});pendFor='';toast('Back on the list.')}catch(err){toast(err.message)}},
  move:b=>{mode={k:'move',ids:[b.dataset.v]};show({k:'home'},'plants')},cancel:endMode,ready:b=>{const ids=b.dataset.v.split(' ').filter(i=>plants[i]);mode={k:'select',ids};look(resOf(plants[ids[0]].res));show({k:'home'},'plants')},movesel:()=>{mode={k:'move',ids:mode.ids};render(true)},
  sugok:b=>{const s=suggest[b.dataset.v],p=copy(plants[s.plant]);p.log.push(ev('grow',s.d,{ht:s.ht,text:'Measured by camera',by:'cam'}));act(`${p.name}: ${s.ht} in saved`,[['plants/'+s.plant,p],['suggest/'+b.dataset.v,{...s,status:'accepted'}]])},
  sugall:()=>{const l=asks().filter(([,s])=>s.kind==='height');act(`${plural(l.length,'height')} saved`,l.flatMap(([id,s])=>{const p=copy(plants[s.plant]);p.log.push(ev('grow',s.d,{ht:s.ht,text:'Measured by camera',by:'cam'}));return[['plants/'+s.plant,p],['suggest/'+id,{...s,status:'accepted'}]]}))},
@@ -540,6 +619,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id==='tall'){const t=document.body.classList.toggle('tall');b.textContent=t?'Bigger 3D':'Bigger list';return}
  if(b.dataset.a)DO[b.dataset.a](b)});
 $('panel').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=i=>$(i).value.trim();if(!live)return;
+ if(f.dataset.pend){const pid=f.dataset.pend,was=TRK.open[pid]&&TRK.open[pid].pending;api('/api/track',{pid,pending:true,note:v('pnote')}).then(()=>{pendFor='';toast(was?'Note saved.':'Marked pending. It’s still tracked, and comes back if it gets worse.');render(true)}).catch(err=>toast(err.message));return}
  if(f.id==='add-form'){if(!v('a-name'))return $('a-name').focus();addPlants({name:v('a-name'),variety:v('a-var'),start:v('a-date')||today(),stage:v('a-stage'),res:v('a-res'),site:+v('a-site'),qty:Math.max(1,Math.round(+v('a-qty'))||1)})}
  else if(f.id==='log-form'){const ht=+v('l-ht')||0,text=v('l-text'),d=v('l-date')||today();if(!ht&&!text)return toast('Enter a height or a note first.');drafts={};f.reset();edit(page.id,p=>p.log.push(ev('grow',d,{...(ht?{ht}:{}),...(text?{text}:{})})),'Entry saved')}
  else if(f.id==='cut-form'){const p=plants[page.id];addPlants({name:p.name+' clone',variety:p.variety,start:v('k-date')||today(),stage:'clone',res:v('k-res'),site:0,qty:Math.max(1,Math.round(+v('k-qty'))||1),parent:page.id})}
@@ -560,7 +640,7 @@ $('panel').addEventListener('focusout',()=>setTimeout(()=>{if(stale)render()},0)
 /* ───────── Building the garden: every change shows in the 3D model at once and saves itself ───────── */
 let posting=0;
 const api=async(path,body)=>{let r;try{r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'x-growdouble':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error('GrowDouble didn’t answer. '+RUNS+'.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t work.');return j};
-const title=()=>{$('title').innerHTML='GrowDouble <small>2.41</small><span class="by">by TwiceToasted</span>';lookTitle()};
+const title=()=>{$('title').innerHTML='GrowDouble <small>2.42</small><span class="by">by TwiceToasted</span>';lookTitle()};
 /* the title style: Outlined (heavy letters with a white outline), Lines (parallel neon-style strokes) or Simple, kept in settings/look so every phone shows the same */
 const LOOKS=[['outline','Outlined','Heavy letters, white outline'],['lines','Lines','Thin neon-style strokes'],['plain','Simple','Plain letters, no outline']];
 let LOOK=(()=>{try{return JSON.parse(localStorage.getItem('gd-look'))||{}}catch(e){return {}}})();

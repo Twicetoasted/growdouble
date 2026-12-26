@@ -49,3 +49,13 @@ test('access from away: the tunnel port always needs the passcode and never coun
   assert.strictEqual((await call('/api/settings', 'POST', {tunnel: {on: false}})).status, 200); await wait();
   await assert.rejects(via('/api/docs', {host: name, auth: A}), 'the port closes when it is turned off');
 });
+test('the Care tab’s memory: a fan setting change is logged, and pending needs an open problem', async () => {
+  const g = (rh) => ({areas: [{...garden.areas[0], fans: [{id: 'f1', name: 'T4', model: 't4', set: {mode: 'auto', rh, lo: 2, hi: 10}}]}]});
+  assert.strictEqual((await call('/api/garden', 'POST', g([70, 85]))).status, 200);
+  assert.strictEqual((await call('/api/garden', 'POST', g([64, 76]))).status, 200);
+  /* added, then changed within ten minutes: one change, from nothing to the last settings */
+  const l = (await call('/api/docs')).body['track/changes'].list; assert.strictEqual(l.length, 1); assert.strictEqual(l[0].name, 'T4'); assert.deepStrictEqual([l[0].from, l[0].to.rh, l[0].space], [null, [64, 76], 'a']);
+  assert.strictEqual((await call('/api/track', 'POST', {pid: 'clim:a:wet', pending: true})).status, 400);
+  assert.strictEqual((await call('/api/track', 'POST', {pending: true})).status, 400);
+  assert.strictEqual((await call('/api/doc?path=track/open', 'PUT', {})).status, 400, 'the page can’t write the tracker’s records');
+});

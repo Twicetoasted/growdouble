@@ -26,7 +26,7 @@ The reading then shows at the top of that area on the Plants tab. Tap it for the
 - **Climate page.** The range to aim for, a summary of the last 24 hours with lights on and off apart, suggested settings, and charts for a day, week or month with the target range shaded. **Add leaf color** puts the color of the camera boxes in that space underneath, on the same dates. Drag across any chart to read them all at one moment.
 - **Camera page.** Under *Color over time*, **Add climate** shows the hygrometer of that box's space on the same dates as the color.
 - **Climate tab.** Every grow area with its readings, advice, heaters, humidifiers and exhaust fans.
-- **Care tab.** A *Climate* section for every space with a hygrometer. Problems in spaces with plants also appear under *Needs attention*.
+- **Care tab.** A *Climate* section for every space with a hygrometer. Problems in spaces with plants also appear under *Needs attention*, with when they started, and move to *Back in range* once the last half hour of readings is fine. See [the Care tab](care-tab.md).
 - **Color warnings** mention the climate when it may be part of the cause, such as dry air with browning, or cold nights with purpling.
 
 ## Targets and settings

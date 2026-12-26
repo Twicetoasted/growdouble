@@ -23,7 +23,8 @@ To use your own ntfy server or a protected topic, open **Server and access token
 GrowDouble checks every 5 minutes. A problem has to last two checks (about 5 to 10 minutes) before it is sent, so a passing blip doesn't wake you. After that it is sent again only if it lasts longer than the time you choose (12 hours unless you change it). If more than 6 things are new at once, they come as one message.
 
 - **Quiet hours** hold back notifications overnight. Urgent ones (mold risk, too cold, readings stopped) still come through unless you turn that off.
-- **Tell me when a problem is fixed** sends a short message when something clears.
+- **Tell me when a problem is fixed** sends a short message when something clears. For a climate problem, that's as soon as the last half hour of readings has held in range, not when the 24-hour warning clears (see [the Care tab](care-tab.md)).
+- **Pending:** a problem you mark pending on the Care tab gets no reminders until it's fixed, unless it gets worse.
 - **Open GrowDouble when I tap one** works when other devices on your Wi-Fi may open GrowDouble (setup guide, *Other devices*).
 - **Send everything current again** forgets what was sent, so the next check sends everything that still needs attention.
 

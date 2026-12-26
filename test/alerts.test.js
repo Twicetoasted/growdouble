@@ -25,3 +25,13 @@ test('notifications: sends a problem once it lasts, once only, and hides nothing
   await n.check(); assert.strictEqual(got.length, 1, 'not again within the repeat time');
   } finally { srv.close(); }
 });
+test('alerts: a climate problem carries its problem key and whether the last half hour is back in range', () => {
+  const key = g.areas[0].id, now = Date.now(), pts = [];
+  /* humid all day until 90 minutes ago, then in range; lights always on (no camera) */
+  for (let i = 0; i < 360; i++) { const at = now - 864e5 + i * 240000; pts.push(at < now - 90 * 6e4 ? {at, t: 24.5, h: 86} : {at, t: 25, h: 64}); }
+  const sensors = {AA: {id: 'AA', name: 'Tent hygrometer', main: key, last: {at: now - 6e4, t: 25, h: 64}}};
+  const l = A.list({garden: g, plantsById: {p: {name: 'Basil', status: 'active', res: sys.id, stage: 'veg', log: []}}, sensors, pts: {AA: pts}, cams: [], care: {}, seen: {}, now});
+  const w = l.find(a => a.cat === 'climate' && a.kind === 'wet'); assert.ok(w, JSON.stringify(l.map(a => [a.key, a.kind])));
+  assert.strictEqual(w.pid, 'clim:' + key + ':wet'); assert.strictEqual(w.space, key); assert.strictEqual(w.live, true); assert.strictEqual(w.held, true);
+  assert.ok(Math.abs(w.since - (now - 90 * 6e4)) < 6 * 6e4, 'back in range about 90 minutes ago'); assert.match(w.problem, /too humid with the lights on/);
+});
